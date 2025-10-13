@@ -48,11 +48,35 @@ export default function LoginPage() {
       }
       router.push('/');
     } catch (error: any) {
-      console.error('Authentication error:', error);
+      console.error('Authentication error:', error.code, error.message);
+      let description = 'An unexpected error occurred.';
+      switch (error.code) {
+        case 'auth/invalid-credential':
+          description = 'Incorrect email or password. Please try again.';
+          break;
+        case 'auth/user-not-found':
+          description = 'No account found with this email. Please sign up.';
+          break;
+        case 'auth/wrong-password':
+          description = 'Incorrect password. Please try again.';
+          break;
+        case 'auth/email-already-in-use':
+          description = 'An account already exists with this email address.';
+          break;
+        case 'auth/weak-password':
+          description = 'The password is too weak. Please use a stronger password.';
+          break;
+        case 'auth/invalid-email':
+          description = 'The email address is not valid.';
+          break;
+        default:
+          description = error.message;
+          break;
+      }
       toast({
         variant: 'destructive',
         title: 'Authentication Failed',
-        description: error.message || 'An unexpected error occurred.',
+        description: description,
       });
     } finally {
       setIsLoading(false);
@@ -60,7 +84,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-100 p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-100 p-4 dark:bg-gray-900">
       <Card className="mx-auto w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-2xl">{isSignUp ? 'Sign Up' : 'Login'}</CardTitle>
