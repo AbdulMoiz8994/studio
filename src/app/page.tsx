@@ -8,6 +8,7 @@ import LeadTable from '@/components/dashboard/lead-table';
 import { getDailySummary } from './actions';
 import { useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 const initialLeads: Lead[] = [
   {
@@ -66,6 +67,7 @@ export default function DashboardPage() {
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
   const [dailySummary, setDailySummary] = useState('');
   const [isSummaryLoading, setSummaryLoading] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -90,9 +92,19 @@ export default function DashboardPage() {
     try {
       const result = await getDailySummary(stats);
       setDailySummary(result.summary);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to generate summary:", error);
+      const errorMessage = error.message || "Could not generate summary at this time.";
+      let errorDescription = "An unexpected error occurred. Please try again.";
+      if (errorMessage.includes("503 Service Unavailable") || errorMessage.includes("model is overloaded")) {
+        errorDescription = "The AI model is currently overloaded. Please try again in a few moments.";
+      }
       setDailySummary("Could not generate summary at this time.");
+      toast({
+        variant: "destructive",
+        title: "Summary Generation Failed",
+        description: errorDescription,
+      });
     } finally {
       setSummaryLoading(false);
     }

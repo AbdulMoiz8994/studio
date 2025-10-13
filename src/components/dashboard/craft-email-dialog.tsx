@@ -39,12 +39,19 @@ export default function CraftEmailDialog({ lead, isOpen, onClose }: CraftEmailDi
           }
           const result = await craftEmail(lead.name, lead.context, "life insurance");
           setEmailContent(result);
-        } catch (error) {
+        } catch (error: any) {
           console.error("Failed to craft email:", error);
+          const errorMessage = error.message || "Could not generate email at this time.";
+          let errorDescription = "An unexpected error occurred. Please try again.";
+
+          if (errorMessage.includes("503 Service Unavailable") || errorMessage.includes("model is overloaded")) {
+            errorDescription = "The AI model is currently overloaded. Please try again in a few moments.";
+          }
+          
           toast({
             variant: "destructive",
             title: "Email Generation Failed",
-            description: "Could not generate an email at this time.",
+            description: errorDescription,
           });
           onClose();
         } finally {

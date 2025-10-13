@@ -80,12 +80,19 @@ export default function LeadTable({ leads, setLeads }: LeadTableProps) {
         title: "Lead Scored",
         description: `${lead.name} has been scored as ${result.intentScore}.`,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to score lead:", error);
+      const errorMessage = error.message || "Could not score lead at this time.";
+      let errorDescription = "An unexpected error occurred. Please try again.";
+
+      if (errorMessage.includes("503 Service Unavailable") || errorMessage.includes("model is overloaded")) {
+        errorDescription = "The AI model is currently overloaded. Please try again in a few moments.";
+      }
+
       toast({
         variant: "destructive",
         title: "Scoring Failed",
-        description: "Could not score lead at this time.",
+        description: errorDescription,
       });
     } finally {
       setLoadingStates((prev) => ({ ...prev, [`score-${leadId}`]: false }));
