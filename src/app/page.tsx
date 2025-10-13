@@ -5,8 +5,6 @@ import { useRouter } from 'next/navigation';
 import type { DailyStats, Lead } from '@/lib/types';
 import StatCards from '@/components/dashboard/stat-cards';
 import LeadTable from '@/components/dashboard/lead-table';
-import KeywordGenerator from '@/components/dashboard/keyword-generator';
-import LeadHarvester from '@/components/dashboard/lead-harvester';
 import { getDailySummary } from './actions';
 import { useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
@@ -66,11 +64,6 @@ export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
-  const [keywords, setKeywords] = useState<string[]>([
-    'family life insurance quotes Los Angeles',
-    'best term life insurance California',
-    'whole life insurance for high net worth LA',
-  ]);
   const [dailySummary, setDailySummary] = useState('');
   const [isSummaryLoading, setSummaryLoading] = useState(false);
 
@@ -111,15 +104,6 @@ export default function DashboardPage() {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leads, user]);
-
-  const addNewLeads = (newLeads: Omit<Lead, 'id' | 'status' | 'score' | 'scoreReason'>[]) => {
-    const formattedNewLeads: Lead[] = newLeads.map((lead, index) => ({
-      ...lead,
-      id: `lead-${Date.now()}-${index}`,
-      status: 'New',
-    }));
-    setLeads(prevLeads => [...formattedNewLeads, ...prevLeads]);
-  };
   
   if (isUserLoading || !user) {
     return (
@@ -130,14 +114,10 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-3 xl:grid-cols-3">
-      <div className="grid auto-rows-max items-start gap-4 md:gap-8 lg:col-span-2">
+    <div className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
+      <div className="grid auto-rows-max items-start gap-4 md:gap-8">
         <StatCards stats={stats} summary={dailySummary} onGenerateSummary={handleGenerateSummary} isSummaryLoading={isSummaryLoading}/>
         <LeadTable leads={leads} setLeads={setLeads} />
-      </div>
-      <div className="grid auto-rows-max items-start gap-4 md:gap-8">
-        <KeywordGenerator keywords={keywords} setKeywords={setKeywords} />
-        <LeadHarvester setLeads={addNewLeads} />
       </div>
     </div>
   );

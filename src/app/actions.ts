@@ -1,12 +1,6 @@
 'use server';
 
 import {
-  generateLifeInsuranceKeywords,
-} from '@/ai/flows/generate-life-insurance-keywords';
-import {
-  collectAndExtractLeads,
-} from '@/ai/flows/collect-and-extract-leads';
-import {
   craftPersonalizedEmails,
 } from '@/ai/flows/craft-personalized-emails';
 import {
@@ -17,16 +11,6 @@ import {
 } from '@/ai/flows/score-lead-intent';
 import type { DailyStats } from '@/lib/types';
 
-
-export async function generateKeywords(location: string) {
-  const result = await generateLifeInsuranceKeywords({ location });
-  return result.keywords;
-}
-
-export async function harvestLeads(searchQuery: string) {
-  const result = await collectAndExtractLeads({ searchQuery, numResults: 5 });
-  return result;
-}
 
 export async function scoreLead(leadContext: string) {
   const result = await scoreLeadIntent({ leadContext });
