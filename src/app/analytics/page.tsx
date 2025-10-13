@@ -11,20 +11,36 @@ import type { DailyStats } from '@/lib/types';
 import StatCards from '@/components/dashboard/stat-cards';
 
 const leadsOverTimeData = [
-  { date: "2024-07-01", leads: 18 },
-  { date: "2024-07-02", leads: 25 },
-  { date: "2024-07-03", leads: 22 },
-  { date: "2024--07-04", leads: 30 },
-  { date: "2024-07-05", leads: 28 },
-  { date: "2024-07-06", leads: 35 },
-  { date: "2024-07-07", leads: 32 },
+  { date: "2024-07-01", Website: 8, Email: 4, SMS: 2, "AI Calls": 1, "Live Agent": 3 },
+  { date: "2024-07-02", Website: 10, Email: 6, SMS: 3, "AI Calls": 2, "Live Agent": 4 },
+  { date: "2024-07-03", Website: 9, Email: 5, SMS: 3, "AI Calls": 1, "Live Agent": 4 },
+  { date: "2024-07-04", Website: 12, Email: 7, SMS: 4, "AI Calls": 2, "Live Agent": 5 },
+  { date: "2024-07-05", Website: 11, Email: 6, SMS: 4, "AI Calls": 3, "Live Agent": 4 },
+  { date: "2024-07-06", Website: 15, Email: 8, SMS: 5, "AI Calls": 2, "Live Agent": 5 },
+  { date: "2024-07-07", Website: 13, Email: 7, SMS: 4, "AI Calls": 3, "Live Agent": 5 },
 ];
 
 const leadsOverTimeChartConfig = {
-  leads: {
-    label: "Leads",
+  Website: {
+    label: "Website",
     color: "hsl(var(--chart-1))",
   },
+  Email: {
+    label: "Email",
+    color: "hsl(var(--chart-2))",
+  },
+  SMS: {
+    label: "SMS",
+    color: "hsl(var(--chart-3))",
+  },
+  "AI Calls": {
+    label: "AI Calls",
+    color: "hsl(var(--chart-4))",
+  },
+  "Live Agent": {
+    label: "Live Agent",
+    color: "hsl(var(--chart-5))",
+  }
 } satisfies ChartConfig
 
 const leadSourcesData = [
@@ -151,18 +167,22 @@ export default function AnalyticsPage() {
                         <Card>
                             <CardHeader>
                                 <CardTitle>Leads Over Time</CardTitle>
-                                <CardDescription>Daily lead collection trends.</CardDescription>
+                                <CardDescription>Daily lead collection trends by source.</CardDescription>
                             </CardHeader>
                             <CardContent>
                                 <ChartContainer config={leadsOverTimeChartConfig} className="h-[250px] w-full">
-                                    <LineChart data={leadsOverTimeData} margin={{ left: 12, right: 12 }}>
+                                    <BarChart data={leadsOverTimeData} margin={{ left: 12, right: 12 }} stackOffset="sign">
                                         <CartesianGrid vertical={false} />
                                         <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} />
                                         <YAxis />
                                         <Tooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
                                         <Legend content={<ChartLegendContent />} />
-                                        <Line dataKey="leads" type="monotone" stroke="var(--color-leads)" strokeWidth={2} dot={true} />
-                                    </LineChart>
+                                        <Bar dataKey="Website" stackId="a" fill="var(--color-Website)" radius={4} />
+                                        <Bar dataKey="Email" stackId="a" fill="var(--color-Email)" radius={4} />
+                                        <Bar dataKey="SMS" stackId="a" fill="var(--color-SMS)" radius={4} />
+                                        <Bar dataKey="AI Calls" stackId="a" fill="var(--color-AI Calls)" radius={4} />
+                                        <Bar dataKey="Live Agent" stackId="a" fill="var(--color-Live Agent)" radius={4} />
+                                    </BarChart>
                                 </ChartContainer>
                             </CardContent>
                         </Card>
