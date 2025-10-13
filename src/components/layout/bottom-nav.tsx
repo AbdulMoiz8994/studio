@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 const navItems = [
   { href: '/', icon: Home, label: 'Dashboard' },
   { href: '/leads', icon: Users2, label: 'Leads' },
-  { href: '#', icon: LineChart, label: 'Analytics' },
+  { href: '/analytics', icon: LineChart, label: 'Analytics' },
   { href: '/settings', icon: Settings, label: 'Settings' },
 ];
 
