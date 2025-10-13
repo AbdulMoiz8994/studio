@@ -13,6 +13,8 @@ import {
   PhoneOutgoing,
   ChevronRight,
   ClipboardList,
+  MapPin,
+  FileText,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import {
@@ -23,7 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   DropdownMenuSub,
-  DropdownMenuSubTrigger,
+DropdownMenuSubTrigger,
   DropdownMenuSubContent,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
@@ -115,16 +117,19 @@ export default function LeadList({ allLeads, setAllLeads, filteredLeads }: LeadL
         {filteredLeads.map((lead) => (
           <Sheet key={lead.id}>
             <SheetTrigger asChild>
-              <Card className="p-4 flex justify-between items-center cursor-pointer">
-                <div className="flex items-center gap-4">
+              <Card className="p-4 flex justify-between items-start cursor-pointer">
+                <div className="flex items-start gap-4 flex-1">
                   {lead.score && (
-                     <span className={cn("h-3 w-3 rounded-full", scoreColorMap[lead.score])}></span>
+                     <span className={cn("h-3 w-3 rounded-full mt-1.5", scoreColorMap[lead.score])}></span>
                   )}
-                  <div>
+                  <div className="flex-1">
                     <p className="font-medium">{lead.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {lead.location}
-                    </p>
+                    <div className="text-sm text-muted-foreground space-y-1 mt-1">
+                      {lead.email && <div className="flex items-center gap-2"><Mail className="h-3.5 w-3.5" /><span>{lead.email}</span></div>}
+                      {lead.phone && <div className="flex items-center gap-2"><Phone className="h-3.5 w-3.5" /><span>{lead.phone}</span></div>}
+                      {lead.location && <div className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" /><span>{lead.location}</span></div>}
+                      {lead.licenseNumber && <div className="flex items-center gap-2"><FileText className="h-3.5 w-3.5" /><span>Lic #: {lead.licenseNumber}</span></div>}
+                    </div>
                   </div>
                 </div>
                 <div className='flex items-center gap-2'>
@@ -176,6 +181,10 @@ export default function LeadList({ allLeads, setAllLeads, filteredLeads }: LeadL
                         )}
                         Score Lead
                       </DropdownMenuItem>
+                       <DropdownMenuItem>
+                        <ChevronRight className="mr-2 h-4 w-4" />
+                        View Details
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
@@ -191,6 +200,7 @@ export default function LeadList({ allLeads, setAllLeads, filteredLeads }: LeadL
                 <div className="py-4">
                   <h3 className="font-semibold mb-2 flex items-center gap-2"><ClipboardList className='w-4 h-4' /> Lead Details</h3>
                   <div className="text-sm space-y-2 text-muted-foreground">
+                    <p><span className="font-semibold text-foreground">Phone:</span> {lead.phone}</p>
                     <p><span className="font-semibold text-foreground">Status:</span> {lead.status}</p>
                     <p><span className="font-semibold text-foreground">Score:</span> {lead.score || 'Not Scored'}</p>
                     {lead.scoreReason && <p><span className="font-semibold text-foreground">Reason:</span> {lead.scoreReason}</p>}
@@ -198,7 +208,7 @@ export default function LeadList({ allLeads, setAllLeads, filteredLeads }: LeadL
                     {lead.npnNumber && <p><span className="font-semibold text-foreground">NPN Number:</span> {lead.npnNumber}</p>}
                     {lead.dispositioning && <p><span className="font-semibold text-foreground">Dispositioning:</span> {lead.dispositioning}</p>}
                     {lead.context && <p><span className="font-semibold text-foreground">Context:</span> {lead.context}</p>}
-                    {lead.sourceUrl && <p><span className="font-semibold text-foreground">Source:</span> <a href={lead.sourceUrl} target="_blank" rel="noopener noreferrer" className='underline'>{lead.sourceUrl}</a></p>}
+                    {lead.sourceUrl && lead.sourceUrl.startsWith('http') && <p><span className="font-semibold text-foreground">Source:</span> <a href={lead.sourceUrl} target="_blank" rel="noopener noreferrer" className='underline'>{lead.sourceUrl}</a></p>}
                   </div>
                 </div>
             </SheetContent>

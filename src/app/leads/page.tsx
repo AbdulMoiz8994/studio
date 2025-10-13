@@ -100,8 +100,8 @@ export default function LeadsPage() {
 
   const filterLeads = (leadsToFilter: Lead[]) =>
     leadsToFilter.filter((lead) =>
-      [lead.name, lead.email, lead.location].some((field) =>
-        field.toLowerCase().includes(searchTerm.toLowerCase())
+      [lead.name, lead.email, lead.location, lead.phone, lead.licenseNumber].some((field) =>
+        field && field.toLowerCase().includes(searchTerm.toLowerCase())
       )
     );
 
@@ -123,7 +123,7 @@ export default function LeadsPage() {
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search by name, email, city"
+            placeholder="Search by name, email, phone..."
             className="w-full rounded-lg bg-background pl-8"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
