@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import type { DailyStats, Lead } from '@/lib/types';
-import AppSidebar from '@/components/layout/sidebar';
-import Header from '@/components/layout/header';
 import StatCards from '@/components/dashboard/stat-cards';
 import LeadTable from '@/components/dashboard/lead-table';
 import KeywordGenerator from '@/components/dashboard/keyword-generator';
 import LeadHarvester from '@/components/dashboard/lead-harvester';
 import { getDailySummary } from './actions';
+import { useUser } from '@/firebase';
+import { Loader2 } from 'lucide-react';
 
 const initialLeads: Lead[] = [
   {
@@ -62,6 +63,8 @@ const initialLeads: Lead[] = [
 ];
 
 export default function DashboardPage() {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
   const [keywords, setKeywords] = useState<string[]>([
     'family life insurance quotes Los Angeles',
@@ -70,6 +73,13 @@ export default function DashboardPage() {
   ]);
   const [dailySummary, setDailySummary] = useState('');
   const [isSummaryLoading, setSummaryLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
 
   const stats: DailyStats = useMemo(() => {
     return {
@@ -96,9 +106,11 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    handleGenerateSummary();
+    if(user) {
+      handleGenerateSummary();
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leads]);
+  }, [leads, user]);
 
   const addNewLeads = (newLeads: Omit<Lead, 'id' | 'status' | 'score' | 'scoreReason'>[]) => {
     const formattedNewLeads: Lead[] = newLeads.map((lead, index) => ({
@@ -108,23 +120,25 @@ export default function DashboardPage() {
     }));
     setLeads(prevLeads => [...formattedNewLeads, ...prevLeads]);
   };
+  
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
-    <>
-      <AppSidebar />
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <Header />
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-3 xl:grid-cols-3">
-          <div className="grid auto-rows-max items-start gap-4 md:gap-8 lg:col-span-2">
-            <StatCards stats={stats} summary={dailySummary} onGenerateSummary={handleGenerateSummary} isSummaryLoading={isSummaryLoading}/>
-            <LeadTable leads={leads} setLeads={setLeads} />
-          </div>
-          <div className="grid auto-rows-max items-start gap-4 md:gap-8">
-            <KeywordGenerator keywords={keywords} setKeywords={setKeywords} />
-            <LeadHarvester setLeads={addNewLeads} />
-          </div>
-        </main>
+    <div className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-3 xl:grid-cols-3">
+      <div className="grid auto-rows-max items-start gap-4 md:gap-8 lg:col-span-2">
+        <StatCards stats={stats} summary={dailySummary} onGenerateSummary={handleGenerateSummary} isSummaryLoading={isSummaryLoading}/>
+        <LeadTable leads={leads} setLeads={setLeads} />
       </div>
-    </>
+      <div className="grid auto-rows-max items-start gap-4 md:gap-8">
+        <KeywordGenerator keywords={keywords} setKeywords={setKeywords} />
+        <LeadHarvester setLeads={addNewLeads} />
+      </div>
+    </div>
   );
 }
