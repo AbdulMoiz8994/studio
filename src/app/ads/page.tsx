@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Sparkles, Copy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { generateAdCopy } from '@/app/actions';
+import { generateAdCopyAction } from '@/app/actions';
 import type { GenerateAdCopyOutput } from '@/ai/flows/generate-ad-copy';
 
 export default function AdsManagerPage() {
@@ -32,7 +32,7 @@ export default function AdsManagerPage() {
     setIsLoading(true);
     setAdCopy(null);
     try {
-      const result = await generateAdCopy({ objective, targetAudience, platform });
+      const result = await generateAdCopyAction({ objective, targetAudience, platform });
       setAdCopy(result);
     } catch (error: any) {
       console.error('Failed to generate ad copy:', error);
