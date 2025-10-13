@@ -43,10 +43,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { type CollectionReference, doc } from 'firebase/firestore';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useFirestore } from '@/firebase';
+
 
 type LeadListProps = {
-  allLeads: Lead[];
-  setAllLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
+  collectionRef: CollectionReference | null;
   filteredLeads: Lead[];
 };
 
@@ -56,13 +59,13 @@ const scoreColorMap: { [key: string]: string } = {
   Cold: 'bg-blue-500',
 };
 
-export default function LeadList({ allLeads, setAllLeads, filteredLeads }: LeadListProps) {
+export default function LeadList({ collectionRef, filteredLeads }: LeadListProps) {
   const [loadingStates, setLoadingStates] = useState<{ [key: string]: boolean }>({});
   const [craftingEmailLead, setCraftingEmailLead] = useState<Lead | null>(null);
   const { toast } = useToast();
+  const firestore = useFirestore();
 
-  const handleScoreLead = async (leadId: string) => {
-    const lead = allLeads.find((l) => l.id === leadId);
+  const handleScoreLead = async (lead: Lead) => {
     if (!lead || !lead.context) {
       toast({
         variant: 'destructive',
@@ -71,15 +74,16 @@ export default function LeadList({ allLeads, setAllLeads, filteredLeads }: LeadL
       });
       return;
     }
+    if (!collectionRef) return;
 
-    setLoadingStates((prev) => ({ ...prev, [`score-${leadId}`]: true }));
+
+    setLoadingStates((prev) => ({ ...prev, [`score-${lead.id}`]: true }));
     try {
       const result = await scoreLead(lead.context);
-      setAllLeads((prevLeads) =>
-        prevLeads.map((l) =>
-          l.id === leadId ? { ...l, score: result.intentScore, scoreReason: result.reason } : l
-        )
-      );
+      
+      const leadRef = doc(firestore, collectionRef.path, lead.id);
+      updateDocumentNonBlocking(leadRef, { score: result.intentScore, scoreReason: result.reason });
+
       toast({
         title: 'Lead Scored',
         description: `${lead.name} has been scored as ${result.intentScore}.`,
@@ -99,14 +103,14 @@ export default function LeadList({ allLeads, setAllLeads, filteredLeads }: LeadL
         description: errorDescription,
       });
     } finally {
-      setLoadingStates((prev) => ({ ...prev, [`score-${leadId}`]: false }));
+      setLoadingStates((prev) => ({ ...prev, [`score-${lead.id}`]: false }));
     }
   };
 
   const handleUpdateStatus = (leadId: string, status: Lead['status']) => {
-    setAllLeads((prevLeads) =>
-      prevLeads.map((lead) => (lead.id === leadId ? { ...lead, status } : lead))
-    );
+    if (!collectionRef) return;
+    const leadRef = doc(firestore, collectionRef.path, leadId);
+    updateDocumentNonBlocking(leadRef, { status });
   };
   
   const statusOptions: Lead['status'][] = ['New', 'Contacted', 'Engaged', 'Converted', 'Unqualified'];
@@ -173,7 +177,7 @@ export default function LeadList({ allLeads, setAllLeads, filteredLeads }: LeadL
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleScoreLead(lead.id)}>
+                      <DropdownMenuItem onClick={() => handleScoreLead(lead)}>
                         {loadingStates[`score-${lead.id}`] ? (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (

@@ -179,33 +179,33 @@
   "firestore": {
     "structure": [
       {
-        "path": "/users/{userId}/keywords/{keywordId}",
-        "definition": {
-          "entityName": "Keyword",
-          "schema": {
-            "$ref": "#/backend/entities/Keyword"
-          },
-          "description": "Stores keywords generated for each user. Owned by the user identified by {userId}.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The ID of the user who owns the keyword."
-            },
-            {
-              "name": "keywordId",
-              "description": "The ID of the keyword document."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/leads/{leadId}",
+        "path": "/users/{userId}/salesLeads/{leadId}",
         "definition": {
           "entityName": "Lead",
           "schema": {
             "$ref": "#/backend/entities/Lead"
           },
-          "description": "Stores lead information for each user. Owned by the user identified by {userId}.",
+          "description": "Stores sales lead information for each user. Owned by the user identified by {userId}.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user who owns the lead."
+            },
+            {
+              "name": "leadId",
+              "description": "The ID of the lead document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/recruitmentLeads/{leadId}",
+        "definition": {
+          "entityName": "Lead",
+          "schema": {
+            "$ref": "#/backend/entities/Lead"
+          },
+          "description": "Stores recruitment lead information for each user. Owned by the user identified by {userId}.",
           "params": [
             {
               "name": "userId",
@@ -263,6 +263,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to provide a secure, scalable, and easily maintainable data model for the Life Insurance Lead Engine (L.I.L.E.) application.  It adheres to the principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Queries are not Filters). The structure leverages path-based ownership and denormalization to avoid complex security rules and ensure data integrity.\n\n**Authorization Independence:**\n\n*   The `emails` subcollection under each `lead` denormalizes the members to make it authorization independent.\n\n**QAPs (Queries are not Filters):**\n\n*   **Leads:** Leads are segregated by the `users/{userId}/leads/{leadId}` path, ensuring only the lead owner can list leads. No filtering is required in the rules.\n\n*   **Emails:** Emails are stored as subcollections under leads (`users/{userId}/leads/{leadId}/emails/{emailId}`). Listing emails is restricted to the lead owner, satisfying QAPs.\n\n**Path-Based Ownership:**\nUser-owned data is stored under the `/users/{userId}` path.  This structure is simple and highly secure for private user data.\n\n**Additional Notes**\n*   Consider adding indexes for common queries, especially those involving `reportDate` in the `daily_reports` collection or filtering leads based on `intentScore`."
+    "reasoning": "The Firestore structure is designed to provide a secure, scalable, and easily maintainable data model for the Life Insurance Lead Engine (L.I.L.E.) application.  It adheres to the principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Queries are not Filters). The structure leverages path-based ownership and denormalization to avoid complex security rules and ensure data integrity.\n\n**Authorization Independence:**\n\n*   The `emails` subcollection under each `lead` denormalizes the members to make it authorization independent.\n\n**QAPs (Queries are not Filters):**\n\n*   **Leads:** Leads are segregated by the `users/{userId}/salesLeads/{leadId}` and `users/{userId}/recruitmentLeads/{leadId}` paths, ensuring only the lead owner can list leads. No filtering is required in the rules.\n\n*   **Emails:** Emails are stored as subcollections under leads (`users/{userId}/leads/{leadId}/emails/{emailId}`). Listing emails is restricted to the lead owner, satisfying QAPs.\n\n**Path-Based Ownership:**\nUser-owned data is stored under the `/users/{userId}` path.  This structure is simple and highly secure for private user data.\n\n**Additional Notes**\n*   Consider adding indexes for common queries, especially those involving `reportDate` in the `daily_reports` collection or filtering leads based on `intentScore`."
   }
 }

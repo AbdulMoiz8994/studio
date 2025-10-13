@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import type { DailyStats, Lead, RecentActivity } from '@/lib/types';
+import type { RecentActivity } from '@/lib/types';
 import StatCards from '@/components/dashboard/stat-cards';
 import { getDailySummary } from './actions';
 import { useUser } from '@/firebase';
@@ -13,13 +13,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import RecentActivityFeed from '@/components/dashboard/recent-activity-feed';
 import type { WriteDailySummaryInput } from '@/ai/flows/write-daily-summary';
-
-const initialLeads: Lead[] = [
-  { id: '1', name: 'Jennifer Aniston', email: 'jen.aniston@example.com', phone: '555-0101', location: 'Los Angeles, CA', sourceUrl: 'https://example.com/source1', status: 'New', score: 'Hot', scoreReason: 'Recently searched for "best life insurance for actors" and visited our pricing page.', context: 'A-list actress, high net worth, recently had a child.'},
-  { id: '2', name: 'David Beckham', email: 'david.beckham@example.com', phone: '555-0102', location: 'London, UK', sourceUrl: 'https://example.com/source2', status: 'New', score: 'Warm', scoreReason: 'Downloaded a guide on "retirement planning for athletes".', context: 'Retired professional footballer, multiple business ventures, family man.'},
-  { id: '3', name: 'Elon Musk', email: 'elon.musk@example.com', phone: '555-0103', location: 'Austin, TX', sourceUrl: 'https://example.com/source3', status: 'Contacted', score: 'Cold', scoreReason: 'Mentioned life insurance in a tweet but no direct engagement with our brand.', context: 'CEO of multiple tech companies, high-risk ventures, large family.'},
-  { id: '4', name: 'Rihanna Fenty', email: 'rihanna.fenty@example.com', phone: '555-0104', location: 'Barbados', sourceUrl: 'https://example.com/source4', status: 'Engaged', score: 'Hot', scoreReason: 'Replied to our outreach email asking for a quote.', context: 'Musician and founder of Fenty Beauty, new mother, billionaire.'},
-];
 
 const initialRecentActivities: RecentActivity[] = [
   { id: '1', type: 'New Lead', description: 'from Website', leadName: 'Jennifer Aniston', timestamp: '2 minutes ago' },
@@ -31,7 +24,6 @@ const initialRecentActivities: RecentActivity[] = [
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [leads] = useState<Lead[]>(initialLeads);
   const [recentActivities] = useState<RecentActivity[]>(initialRecentActivities);
   const [dailySummary, setDailySummary] = useState('');
   const [isSummaryLoading, setSummaryLoading] = useState(false);
@@ -44,12 +36,13 @@ export default function DashboardPage() {
   }, [user, isUserLoading, router]);
 
   const stats: WriteDailySummaryInput = useMemo(() => {
+    // This should be replaced with live data from Firestore in a real app
     return {
-      leadsCollected: leads.length,
-      emailsSent: leads.filter(l => l.status !== 'New').length,
-      hotLeads: leads.filter(l => l.score === 'Hot').length,
-      warmLeads: leads.filter(l => l.score === 'Warm').length,
-      coldLeads: leads.filter(l => l.score === 'Cold').length,
+      leadsCollected: 25,
+      emailsSent: 50,
+      hotLeads: 5,
+      warmLeads: 10,
+      coldLeads: 10,
       smsLeads: 2,
       smsOpenRate: 85,
       smsResponseRate: 25,
@@ -62,7 +55,7 @@ export default function DashboardPage() {
       policiesInUnderwriting: 7,
       policiesSubmitted: 4,
     };
-  }, [leads]);
+  }, []);
   
   const handleGenerateSummary = async () => {
     setSummaryLoading(true);
@@ -92,7 +85,7 @@ export default function DashboardPage() {
       handleGenerateSummary();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leads, user]);
+  }, [user]);
   
   if (isUserLoading || !user) {
     return (
