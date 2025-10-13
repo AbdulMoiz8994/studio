@@ -1,0 +1,126 @@
+/**
+ * @fileoverview Firestore Security Rules for the L.I.L.E. application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model. Each user can only access data explicitly associated with their user ID. This is achieved through path-based access control.
+ *
+ * Data Structure:
+ * All data is nested under /users/{userId}, ensuring clear ownership. Leads, Keywords, Emails, and DailyReports are all stored within this hierarchy. Emails are further nested under Leads.
+ *
+ * Key Security Decisions:
+ * - User data is strictly segregated; listing all users is not permitted.
+ * - All write operations require a valid, authenticated user.
+ * - Authorization Independence is achieved through path-based rules.  No get() calls should be required to validate ownership.
+ *
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Checks if the request is made by a signed-in user.
+     * @return {boolean} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the request is made by the owner of the resource.
+     * @param {string} userId The user ID to compare against the request's auth UID.
+     * @return {boolean} True if the user is the owner, false otherwise.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the request is made by the owner of the resource, and that the document exists.
+     * @param {string} userId The user ID to compare against the request's auth UID.
+     * @return {boolean} True if the user is the owner and the resource exists, false otherwise.
+     */
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Security rules for user-specific keywords.
+     * @path /users/{userId}/keywords/{keywordId}
+     * @allow (create) - User 'user123' can create a keyword with a matching userId in the document.
+     * @allow (get, list) - User 'user123' can read their own keywords.
+     * @deny (create) - User 'otherUser' cannot create a keyword under 'user123'.
+     * @deny (update, delete) - Only the owner can modify or delete.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data.
+     */
+    match /users/{userId}/keywords/{keywordId} {
+      // Read permissions: Only the owner can read
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      // Write permissions: Only the owner can create, update, and delete
+      allow create: if isOwner(userId) && request.resource.data.id == keywordId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Security rules for user-specific leads.
+     * @path /users/{userId}/leads/{leadId}
+     * @allow (create) - User 'user123' can create a lead with a matching userId in the document.
+     * @allow (get, list) - User 'user123' can read their own leads.
+     * @deny (create) - User 'otherUser' cannot create a lead under 'user123'.
+     * @deny (update, delete) - Only the owner can modify or delete.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data.
+     */
+    match /users/{userId}/leads/{leadId} {
+      // Read permissions: Only the owner can read
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      // Write permissions: Only the owner can create, update, and delete
+      allow create: if isOwner(userId) && request.resource.data.id == leadId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Security rules for user-specific emails associated with leads.
+     * @path /users/{userId}/leads/{leadId}/emails/{emailId}
+     * @allow (create) - User 'user123' can create an email under their lead.
+     * @allow (get, list) - User 'user123' can read their own emails.
+     * @deny (create) - User 'otherUser' cannot create an email under 'user123's lead.
+     * @deny (update, delete) - Only the owner can modify or delete.
+     * @principle Enforces document ownership and ensures data consistency through path-based access control.
+     */
+    match /users/{userId}/leads/{leadId}/emails/{emailId} {
+      // Read permissions: Only the owner can read
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      // Write permissions: Only the owner can create, update, and delete
+      allow create: if isOwner(userId) && request.resource.data.leadId == leadId && request.resource.data.id == emailId;
+      allow update: if isExistingOwner(userId) && request.resource.data.leadId == leadId && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Security rules for user-specific daily reports.
+     * @path /users/{userId}/daily_reports/{reportId}
+     * @allow (create) - User 'user123' can create a daily report with a matching userId in the document.
+     * @allow (get, list) - User 'user123' can read their own daily reports.
+     * @deny (create) - User 'otherUser' cannot create a daily report under 'user123'.
+     * @deny (update, delete) - Only the owner can modify or delete.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data.
+     */
+    match /users/{userId}/daily_reports/{reportId} {
+      // Read permissions: Only the owner can read
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      // Write permissions: Only the owner can create, update, and delete
+      allow create: if isOwner(userId) && request.resource.data.id == reportId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
