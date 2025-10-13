@@ -64,7 +64,7 @@ export default function LoginPage() {
           description = 'An account already exists with this email address.';
           break;
         case 'auth/weak-password':
-          description = 'The password is too weak. Please use a stronger password.';
+          description = 'The password is too weak. Please use a stronger password of at least 6 characters.';
           break;
         case 'auth/invalid-email':
           description = 'The email address is not valid.';
@@ -84,8 +84,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-100 p-4 dark:bg-gray-900">
-      <Card className="mx-auto w-full max-w-sm">
+    <div className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center p-4">
+      <Card className="mx-auto w-full max-w-sm border-0 bg-background/60 backdrop-blur-sm">
         <CardHeader>
           <CardTitle className="text-2xl">{isSignUp ? 'Sign Up' : 'Login'}</CardTitle>
           <CardDescription>
