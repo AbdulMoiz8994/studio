@@ -118,7 +118,7 @@ export default function DashboardPage() {
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            {isSummaryLoading && !summary ? "Generating your daily report..." : summary || "Click the refresh button to generate your daily summary."}
+            {isSummaryLoading && !dailySummary ? "Generating your daily report..." : dailySummary || "Click the refresh button to generate your daily summary."}
           </p>
         </CardContent>
       </Card>
