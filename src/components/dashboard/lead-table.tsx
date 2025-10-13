@@ -7,6 +7,9 @@ import {
   Sparkles,
   Loader2,
   CheckCircle,
+  MessageSquare,
+  Phone,
+  PhoneOutgoing,
 } from "lucide-react";
 import {
   Table,
@@ -183,7 +186,19 @@ export default function LeadTable({ leads, setLeads }: LeadTableProps) {
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setCraftingEmailLead(lead)}>
                           <Mail className="mr-2 h-4 w-4" />
-                          Craft Email
+                          AI Email
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                           <MessageSquare className="mr-2 h-4 w-4" />
+                           AI SMS
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                            <Phone className="mr-2 h-4 w-4" />
+                            AI Call
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                            <PhoneOutgoing className="mr-2 h-4 w-4" />
+                            Agent Call
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuSub>

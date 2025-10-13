@@ -68,7 +68,7 @@ export default function CraftEmailDialog({ lead, isOpen, onClose }: CraftEmailDi
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[625px]">
         <DialogHeader>
-          <DialogTitle>Craft Personalized Email</DialogTitle>
+          <DialogTitle>AI Email</DialogTitle>
           <DialogDescription>
             AI-generated email for {lead.name}. Review and copy.
           </DialogDescription>
