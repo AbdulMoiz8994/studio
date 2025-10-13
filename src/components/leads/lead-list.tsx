@@ -11,7 +11,6 @@ import {
   MessageSquare,
   Phone,
   PhoneOutgoing,
-  ChevronRight,
   ClipboardList,
   MapPin,
   FileText,
@@ -118,14 +117,17 @@ export default function LeadList({ collectionRef, filteredLeads }: LeadListProps
   return (
     <>
       <div className="space-y-4">
-        {filteredLeads.map((lead) => (
+        {filteredLeads.map((lead, index) => (
           <Sheet key={lead.id}>
             <SheetTrigger asChild>
               <Card className="p-4 flex justify-between items-start cursor-pointer">
                 <div className="flex items-start gap-4 flex-1">
-                  {lead.score && (
-                     <span className={cn("h-3 w-3 rounded-full mt-1.5", scoreColorMap[lead.score])}></span>
-                  )}
+                  <div className="flex items-center gap-4">
+                    <span className="text-sm font-medium text-muted-foreground">{index + 1}.</span>
+                    {lead.score && (
+                      <span className={cn("h-3 w-3 rounded-full mt-1.5 flex-shrink-0", scoreColorMap[lead.score])}></span>
+                    )}
+                  </div>
                   <div className="flex-1">
                     <p className="font-medium">{lead.name}</p>
                     <div className="text-sm text-muted-foreground space-y-1 mt-1">
@@ -186,7 +188,7 @@ export default function LeadList({ collectionRef, filteredLeads }: LeadListProps
                         Score Lead
                       </DropdownMenuItem>
                        <DropdownMenuItem>
-                        <ChevronRight className="mr-2 h-4 w-4" />
+                        <ClipboardList className="mr-2 h-4 w-4" />
                         View Details
                       </DropdownMenuItem>
                     </DropdownMenuContent>
