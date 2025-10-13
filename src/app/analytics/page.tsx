@@ -1,13 +1,14 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import type { ChartConfig } from '@/components/ui/chart';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
-
+import type { WriteDailySummaryInput } from '@/ai/flows/write-daily-summary';
+import StatCards from '@/components/dashboard/stat-cards';
 
 const leadsOverTimeData = [
   { date: "2024-07-01", leads: 18 },
@@ -61,6 +62,28 @@ const policyFunnelChartConfig = {
 export default function AnalyticsPage() {
     const [timeRange, setTimeRange] = useState('7d');
 
+     const stats: WriteDailySummaryInput = useMemo(() => {
+        // This should be replaced with live data from Firestore in a real app
+        return {
+        leadsCollected: 25,
+        emailsSent: 50,
+        hotLeads: 5,
+        warmLeads: 10,
+        coldLeads: 10,
+        smsLeads: 2,
+        smsOpenRate: 85,
+        smsResponseRate: 25,
+        emailLeads: 10,
+        emailOpenRate: 60,
+        emailResponseRate: 15,
+        websiteLeads: 18,
+        aiAgentCallLeads: 3,
+        liveAgentCallLeads: 5,
+        policiesInUnderwriting: 7,
+        policiesSubmitted: 4,
+        };
+    }, []);
+
     return (
         <div className="flex-1 space-y-4 p-4 sm:px-6 sm:py-0 md:space-y-8">
              <header className="flex items-center justify-between">
@@ -70,6 +93,7 @@ export default function AnalyticsPage() {
                         <SelectValue placeholder="Select a time range" />
                     </SelectTrigger>
                     <SelectContent>
+                        <SelectItem value="today">Today</SelectItem>
                         <SelectItem value="7d">Last 7 Days</SelectItem>
                         <SelectItem value="30d">Last 30 Days</SelectItem>
                         <SelectItem value="90d">Last 90 Days</SelectItem>
@@ -77,65 +101,71 @@ export default function AnalyticsPage() {
                     </SelectContent>
                 </Select>
             </header>
-
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Leads Over Time</CardTitle>
-                        <CardDescription>Daily lead collection trends.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <ChartContainer config={leadsOverTimeChartConfig} className="h-[250px] w-full">
-                            <LineChart data={leadsOverTimeData} margin={{ left: 12, right: 12 }}>
-                                <CartesianGrid vertical={false} />
-                                <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} />
-                                <YAxis />
-                                <Tooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                                <Line dataKey="leads" type="monotone" stroke="var(--color-leads)" strokeWidth={2} dot={true} />
-                            </LineChart>
-                        </ChartContainer>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Lead Sources</CardTitle>
-                        <CardDescription>Breakdown of leads by acquisition channel.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex justify-center">
-                         <ChartContainer config={{}} className="h-[250px] w-full max-w-[300px]">
-                            <PieChart>
-                                <Tooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
-                                <Pie data={leadSourcesData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100}>
-                                    {leadSourcesData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.fill} />
-                                    ))}
-                                </Pie>
-                            </PieChart>
-                        </ChartContainer>
-                    </CardContent>
-                </Card>
-            </div>
-             <Card>
-                <CardHeader>
-                    <CardTitle>Policy Funnel</CardTitle>
-                    <CardDescription>Current status of all submitted policies.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <ChartContainer config={policyFunnelChartConfig} className="h-[250px] w-full">
-                        <BarChart data={policyFunnelData} layout="vertical" margin={{ left: 20 }}>
-                            <CartesianGrid horizontal={false} />
-                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} />
-                            <XAxis type="number" dataKey="value" />
-                            <Tooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                            <Bar dataKey="value" radius={5}>
-                                {policyFunnelData.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={index === 0 ? "hsl(var(--chart-1))" : index === 1 ? "hsl(var(--chart-2))" : "hsl(var(--chart-3))" } />
-                                ))}
-                            </Bar>
-                        </BarChart>
-                    </ChartContainer>
-                </CardContent>
-            </Card>
+            
+            {timeRange === 'today' ? (
+                <StatCards stats={stats} />
+            ) : (
+                <>
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Leads Over Time</CardTitle>
+                                <CardDescription>Daily lead collection trends.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <ChartContainer config={leadsOverTimeChartConfig} className="h-[250px] w-full">
+                                    <LineChart data={leadsOverTimeData} margin={{ left: 12, right: 12 }}>
+                                        <CartesianGrid vertical={false} />
+                                        <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} />
+                                        <YAxis />
+                                        <Tooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                                        <Line dataKey="leads" type="monotone" stroke="var(--color-leads)" strokeWidth={2} dot={true} />
+                                    </LineChart>
+                                </ChartContainer>
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Lead Sources</CardTitle>
+                                <CardDescription>Breakdown of leads by acquisition channel.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex justify-center">
+                                <ChartContainer config={{}} className="h-[250px] w-full max-w-[300px]">
+                                    <PieChart>
+                                        <Tooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
+                                        <Pie data={leadSourcesData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100}>
+                                            {leadSourcesData.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={entry.fill} />
+                                            ))}
+                                        </Pie>
+                                    </PieChart>
+                                </ChartContainer>
+                            </CardContent>
+                        </Card>
+                    </div>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Policy Funnel</CardTitle>
+                            <CardDescription>Current status of all submitted policies.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <ChartContainer config={policyFunnelChartConfig} className="h-[250px] w-full">
+                                <BarChart data={policyFunnelData} layout="vertical" margin={{ left: 20 }}>
+                                    <CartesianGrid horizontal={false} />
+                                    <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} />
+                                    <XAxis type="number" dataKey="value" />
+                                    <Tooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                                    <Bar dataKey="value" radius={5}>
+                                        {policyFunnelData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={index === 0 ? "hsl(var(--chart-1))" : index === 1 ? "hsl(var(--chart-2))" : "hsl(var(--chart-3))" } />
+                                        ))}
+                                    </Bar>
+                                </BarChart>
+                            </ChartContainer>
+                        </CardContent>
+                    </Card>
+                </>
+            )}
         </div>
     );
 }
