@@ -99,6 +99,11 @@ export default function DashboardPage() {
 
   return (
     <div className="flex-1 space-y-4 p-4 sm:px-6 sm:py-0 md:space-y-8">
+       <div className="space-y-2">
+          <h1 className="text-3xl font-bold tracking-tight">Welcome back, {user.displayName || user.email?.split('@')[0] || 'Agent'}!</h1>
+          <p className="text-muted-foreground">Here's a look at what's happening with your leads today.</p>
+      </div>
+
       <Card className="sm:col-span-2 md:col-span-4">
          <CardHeader className="pb-2 flex-row items-center justify-between">
             <div className='flex items-center gap-2'>
