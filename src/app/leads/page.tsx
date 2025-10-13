@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Plus, Search } from 'lucide-react';
 import type { Lead } from '@/lib/types';
 import LeadList from '@/components/leads/lead-list';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const initialLeads: Lead[] = [
   {
@@ -59,26 +60,27 @@ const initialLeads: Lead[] = [
   },
 ];
 
+const initialSalesLeads: Lead[] = [];
+const initialRecruitmentLeads: Lead[] = [];
 
-const filterOptions = ['All', 'New', 'Interested', 'Follow-up', 'Contacted'];
 
 export default function LeadsPage() {
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
+  const [salesLeads, setSalesLeads] = useState<Lead[]>(initialSalesLeads);
+  const [recruitmentLeads, setRecruitmentLeads] = useState<Lead[]>(initialRecruitmentLeads);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeFilter, setActiveFilter] = useState('All');
 
-  const filteredLeads = leads
-    .filter((lead) => {
-      if (activeFilter === 'All') return true;
-      if (activeFilter === 'Interested') return ['Hot', 'Warm'].includes(lead.score || '');
-      if (activeFilter === 'Follow-up') return ['Contacted', 'Engaged'].includes(lead.status);
-      return lead.status === activeFilter;
-    })
-    .filter((lead) =>
+  const filterLeads = (leadsToFilter: Lead[]) =>
+    leadsToFilter.filter((lead) =>
       [lead.name, lead.email, lead.location].some((field) =>
         field.toLowerCase().includes(searchTerm.toLowerCase())
       )
     );
+
+  const filteredLeads = filterLeads(leads);
+  const filteredSalesLeads = filterLeads(salesLeads);
+  const filteredRecruitmentLeads = filterLeads(recruitmentLeads);
+
 
   return (
     <div className="flex h-full flex-col">
@@ -100,21 +102,23 @@ export default function LeadsPage() {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-            {filterOptions.map((filter) => (
-                <Button
-                key={filter}
-                variant={activeFilter === filter ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setActiveFilter(filter)}
-                >
-                {filter}
-                </Button>
-            ))}
-        </div>
-        <div className="flex-1 overflow-y-auto">
-          <LeadList leads={filteredLeads} setLeads={setLeads} />
-        </div>
+        
+        <Tabs defaultValue="leads" className="flex-1">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="leads">Leads</TabsTrigger>
+            <TabsTrigger value="sales">Sales Leads</TabsTrigger>
+            <TabsTrigger value="recruitment">Recruitment Leads</TabsTrigger>
+          </TabsList>
+          <TabsContent value="leads" className="mt-4">
+            <LeadList leads={filteredLeads} setLeads={setLeads} />
+          </TabsContent>
+          <TabsContent value="sales" className="mt-4">
+             <LeadList leads={filteredSalesLeads} setLeads={setSalesLeads} />
+          </TabsContent>
+          <TabsContent value="recruitment" className="mt-4">
+            <LeadList leads={filteredRecruitmentLeads} setLeads={setRecruitmentLeads} />
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );

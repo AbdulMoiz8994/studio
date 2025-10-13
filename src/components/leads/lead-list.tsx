@@ -12,6 +12,7 @@ import {
   Phone,
   PhoneOutgoing,
   ChevronRight,
+  ClipboardList,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import {
@@ -32,10 +33,24 @@ import { scoreLead } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import CraftEmailDialog from '@/components/dashboard/craft-email-dialog';
 import { cn } from '@/lib/utils';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 type LeadListProps = {
   leads: Lead[];
   setLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
+};
+
+const scoreColorMap = {
+  Hot: 'bg-red-500',
+  Warm: 'bg-yellow-500',
+  Cold: 'bg-blue-500',
 };
 
 export default function LeadList({ leads, setLeads }: LeadListProps) {
@@ -95,17 +110,95 @@ export default function LeadList({ leads, setLeads }: LeadListProps) {
 
   return (
     <>
-      <div className="space-y-2">
+      <div className="space-y-4">
         {leads.map((lead) => (
-          <Card key={lead.id} className="p-4 flex justify-between items-center">
-            <div className="flex-1">
-              <p className="font-medium">{lead.name}</p>
-              <p className="text-sm text-muted-foreground">
-                {lead.location} &bull; {lead.status}
-              </p>
-            </div>
-            <ChevronRight className="h-5 w-5 text-muted-foreground" />
-          </Card>
+          <Sheet key={lead.id}>
+            <SheetTrigger asChild>
+              <Card className="p-4 flex justify-between items-center cursor-pointer">
+                <div className="flex items-center gap-4">
+                  {lead.score && (
+                     <span className={cn("h-3 w-3 rounded-full", scoreColorMap[lead.score])}></span>
+                  )}
+                  <div>
+                    <p className="font-medium">{lead.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {lead.location}
+                    </p>
+                  </div>
+                </div>
+                <div className='flex items-center gap-2'>
+                  <Badge variant="outline">{lead.status}</Badge>
+                   <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => setCraftingEmailLead(lead)}>
+                        <Mail className="mr-2 h-4 w-4" />
+                        AI Email
+                      </DropdownMenuItem>
+                       <DropdownMenuItem>
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        AI SMS
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Phone className="mr-2 h-4 w-4" />
+                        AI Call
+                      </DropdownMenuItem>
+                       <DropdownMenuItem>
+                        <PhoneOutgoing className="mr-2 h-4 w-4" />
+                        Agent Call
+                      </DropdownMenuItem>
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          <CheckCircle className="mr-2 h-4 w-4" />
+                          Update Status
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent>
+                          {statusOptions.map(status => (
+                             <DropdownMenuItem key={status} onClick={() => handleUpdateStatus(lead.id, status)}>
+                              {status}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleScoreLead(lead.id)}>
+                        {loadingStates[`score-${lead.id}`] ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <Sparkles className="mr-2 h-4 w-4" />
+                        )}
+                        Score Lead
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </Card>
+            </SheetTrigger>
+             <SheetContent>
+                <SheetHeader>
+                  <SheetTitle>{lead.name}</SheetTitle>
+                  <SheetDescription>
+                    {lead.location} &bull; {lead.email}
+                  </SheetDescription>
+                </SheetHeader>
+                <div className="py-4">
+                  <h3 className="font-semibold mb-2 flex items-center gap-2"><ClipboardList className='w-4 h-4' /> Lead Details</h3>
+                  <div className="text-sm space-y-2 text-muted-foreground">
+                    <p><span className="font-semibold text-foreground">Status:</span> {lead.status}</p>
+                    <p><span className="font-semibold text-foreground">Score:</span> {lead.score || 'Not Scored'}</p>
+                    {lead.scoreReason && <p><span className="font-semibold text-foreground">Reason:</span> {lead.scoreReason}</p>}
+                    <p><span className="font-semibold text-foreground">Context:</span> {lead.context}</p>
+                    <p><span className="font-semibold text-foreground">Source:</span> <a href={lead.sourceUrl} target="_blank" rel="noopener noreferrer" className='underline'>{lead.sourceUrl}</a></p>
+                  </div>
+                </div>
+            </SheetContent>
+          </Sheet>
         ))}
       </div>
       {craftingEmailLead && (
