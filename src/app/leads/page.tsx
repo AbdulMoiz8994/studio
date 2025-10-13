@@ -110,13 +110,13 @@ export default function LeadsPage() {
             <TabsTrigger value="recruitment">Recruitment Leads</TabsTrigger>
           </TabsList>
           <TabsContent value="leads" className="mt-4">
-            <LeadList leads={filteredLeads} setLeads={setLeads} />
+            <LeadList allLeads={leads} setAllLeads={setLeads} filteredLeads={filteredLeads} />
           </TabsContent>
           <TabsContent value="sales" className="mt-4">
-             <LeadList leads={filteredSalesLeads} setLeads={setSalesLeads} />
+             <LeadList allLeads={salesLeads} setAllLeads={setSalesLeads} filteredLeads={filteredSalesLeads} />
           </TabsContent>
           <TabsContent value="recruitment" className="mt-4">
-            <LeadList leads={filteredRecruitmentLeads} setLeads={setRecruitmentLeads} />
+            <LeadList allLeads={recruitmentLeads} setAllLeads={setRecruitmentLeads} filteredLeads={filteredRecruitmentLeads} />
           </TabsContent>
         </Tabs>
       </div>

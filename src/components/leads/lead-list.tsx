@@ -43,8 +43,9 @@ import {
 } from "@/components/ui/sheet";
 
 type LeadListProps = {
-  leads: Lead[];
-  setLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
+  allLeads: Lead[];
+  setAllLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
+  filteredLeads: Lead[];
 };
 
 const scoreColorMap = {
@@ -53,13 +54,13 @@ const scoreColorMap = {
   Cold: 'bg-blue-500',
 };
 
-export default function LeadList({ leads, setLeads }: LeadListProps) {
+export default function LeadList({ allLeads, setAllLeads, filteredLeads }: LeadListProps) {
   const [loadingStates, setLoadingStates] = useState<{ [key: string]: boolean }>({});
   const [craftingEmailLead, setCraftingEmailLead] = useState<Lead | null>(null);
   const { toast } = useToast();
 
   const handleScoreLead = async (leadId: string) => {
-    const lead = leads.find((l) => l.id === leadId);
+    const lead = allLeads.find((l) => l.id === leadId);
     if (!lead || !lead.context) {
       toast({
         variant: 'destructive',
@@ -72,7 +73,7 @@ export default function LeadList({ leads, setLeads }: LeadListProps) {
     setLoadingStates((prev) => ({ ...prev, [`score-${leadId}`]: true }));
     try {
       const result = await scoreLead(lead.context);
-      setLeads((prevLeads) =>
+      setAllLeads((prevLeads) =>
         prevLeads.map((l) =>
           l.id === leadId ? { ...l, score: result.intentScore, scoreReason: result.reason } : l
         )
@@ -101,7 +102,7 @@ export default function LeadList({ leads, setLeads }: LeadListProps) {
   };
 
   const handleUpdateStatus = (leadId: string, status: Lead['status']) => {
-    setLeads((prevLeads) =>
+    setAllLeads((prevLeads) =>
       prevLeads.map((lead) => (lead.id === leadId ? { ...lead, status } : lead))
     );
   };
@@ -111,7 +112,7 @@ export default function LeadList({ leads, setLeads }: LeadListProps) {
   return (
     <>
       <div className="space-y-4">
-        {leads.map((lead) => (
+        {filteredLeads.map((lead) => (
           <Sheet key={lead.id}>
             <SheetTrigger asChild>
               <Card className="p-4 flex justify-between items-center cursor-pointer">
@@ -137,37 +138,37 @@ export default function LeadList({ leads, setLeads }: LeadListProps) {
                     <DropdownMenuContent align="end">
                       <DropdownMenuLabel>Actions</DropdownMenuLabel>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => setCraftingEmailLead(lead)}>
+                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setCraftingEmailLead(lead); }}>
                         <Mail className="mr-2 h-4 w-4" />
                         AI Email
                       </DropdownMenuItem>
-                       <DropdownMenuItem>
+                       <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
                         <MessageSquare className="mr-2 h-4 w-4" />
                         AI SMS
                       </DropdownMenuItem>
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
                         <Phone className="mr-2 h-4 w-4" />
                         AI Call
                       </DropdownMenuItem>
-                       <DropdownMenuItem>
+                       <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
                         <PhoneOutgoing className="mr-2 h-4 w-4" />
                         Agent Call
                       </DropdownMenuItem>
                       <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>
+                        <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
                           <CheckCircle className="mr-2 h-4 w-4" />
                           Update Status
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
                           {statusOptions.map(status => (
-                             <DropdownMenuItem key={status} onClick={() => handleUpdateStatus(lead.id, status)}>
+                             <DropdownMenuItem key={status} onClick={(e) => { e.stopPropagation(); handleUpdateStatus(lead.id, status); }}>
                               {status}
                             </DropdownMenuItem>
                           ))}
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleScoreLead(lead.id)}>
+                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleScoreLead(lead.id); }}>
                         {loadingStates[`score-${lead.id}`] ? (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (
