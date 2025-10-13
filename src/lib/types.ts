@@ -17,5 +17,24 @@ export type DailyStats = {
   hotLeads: number;
   warmLeads: number;
   coldLeads: number;
-  engagementRate: number;
+  // New detailed stats
+  smsLeads: number;
+  smsOpenRate: number;
+  smsResponseRate: number;
+  emailLeads: number;
+  emailOpenRate: number;
+  emailResponseRate: number;
+  websiteLeads: number;
+  aiAgentCallLeads: number;
+  liveAgentCallLeads: number;
+  policiesInUnderwriting: number;
+  policiesSubmitted: number;
+};
+
+export type RecentActivity = {
+  id: string;
+  type: 'New Lead' | 'Email Sent' | 'Status Update' | 'Scored Lead';
+  description: string;
+  timestamp: string;
+  leadName: string;
 };

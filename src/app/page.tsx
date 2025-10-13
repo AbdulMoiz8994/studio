@@ -3,68 +3,36 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import type { DailyStats, Lead } from '@/lib/types';
+import type { DailyStats, Lead, RecentActivity } from '@/lib/types';
 import StatCards from '@/components/dashboard/stat-cards';
 import { getDailySummary } from './actions';
 import { useUser } from '@/firebase';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Bot, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import RecentActivityFeed from '@/components/dashboard/recent-activity-feed';
+import type { WriteDailySummaryInput } from '@/ai/flows/write-daily-summary';
 
 const initialLeads: Lead[] = [
-  {
-    id: '1',
-    name: 'Jennifer Aniston',
-    email: 'jen.aniston@example.com',
-    phone: '555-0101',
-    location: 'Los Angeles, CA',
-    sourceUrl: 'https://example.com/source1',
-    status: 'New',
-    score: 'Hot',
-    scoreReason: 'Recently searched for "best life insurance for actors" and visited our pricing page.',
-    context: 'A-list actress, high net worth, recently had a child.'
-  },
-  {
-    id: '2',
-    name: 'David Beckham',
-    email: 'david.beckham@example.com',
-    phone: '555-0102',
-    location: 'London, UK',
-    sourceUrl: 'https://example.com/source2',
-    status: 'New',
-    score: 'Warm',
-    scoreReason: 'Downloaded a guide on "retirement planning for athletes".',
-    context: 'Retired professional footballer, multiple business ventures, family man.'
-  },
-  {
-    id: '3',
-    name: 'Elon Musk',
-    email: 'elon.musk@example.com',
-    phone: '555-0103',
-    location: 'Austin, TX',
-    sourceUrl: 'https://example.com/source3',
-    status: 'Contacted',
-    score: 'Cold',
-    scoreReason: 'Mentioned life insurance in a tweet but no direct engagement with our brand.',
-    context: 'CEO of multiple tech companies, high-risk ventures, large family.'
-  },
-  {
-    id: '4',
-    name: 'Rihanna Fenty',
-    email: 'rihanna.fenty@example.com',
-    phone: '555-0104',
-    location: 'Barbados',
-    sourceUrl: 'https://example.com/source4',
-    status: 'Engaged',
-    score: 'Hot',
-    scoreReason: 'Replied to our outreach email asking for a quote.',
-    context: 'Musician and founder of Fenty Beauty, new mother, billionaire.'
-  },
+  { id: '1', name: 'Jennifer Aniston', email: 'jen.aniston@example.com', phone: '555-0101', location: 'Los Angeles, CA', sourceUrl: 'https://example.com/source1', status: 'New', score: 'Hot', scoreReason: 'Recently searched for "best life insurance for actors" and visited our pricing page.', context: 'A-list actress, high net worth, recently had a child.'},
+  { id: '2', name: 'David Beckham', email: 'david.beckham@example.com', phone: '555-0102', location: 'London, UK', sourceUrl: 'https://example.com/source2', status: 'New', score: 'Warm', scoreReason: 'Downloaded a guide on "retirement planning for athletes".', context: 'Retired professional footballer, multiple business ventures, family man.'},
+  { id: '3', name: 'Elon Musk', email: 'elon.musk@example.com', phone: '555-0103', location: 'Austin, TX', sourceUrl: 'https://example.com/source3', status: 'Contacted', score: 'Cold', scoreReason: 'Mentioned life insurance in a tweet but no direct engagement with our brand.', context: 'CEO of multiple tech companies, high-risk ventures, large family.'},
+  { id: '4', name: 'Rihanna Fenty', email: 'rihanna.fenty@example.com', phone: '555-0104', location: 'Barbados', sourceUrl: 'https://example.com/source4', status: 'Engaged', score: 'Hot', scoreReason: 'Replied to our outreach email asking for a quote.', context: 'Musician and founder of Fenty Beauty, new mother, billionaire.'},
 ];
+
+const initialRecentActivities: RecentActivity[] = [
+  { id: '1', type: 'New Lead', description: 'from Website', leadName: 'Jennifer Aniston', timestamp: '2 minutes ago' },
+  { id: '2', type: 'Status Update', description: 'to Engaged', leadName: 'Rihanna Fenty', timestamp: '1 hour ago' },
+  { id: '3', type: 'Email Sent', description: 'AI Cold Outreach', leadName: 'Elon Musk', timestamp: '3 hours ago' },
+  { id: '4', type: 'Scored Lead', description: 'as Warm', leadName: 'David Beckham', timestamp: '1 day ago' },
+]
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const [leads] = useState<Lead[]>(initialLeads);
+  const [recentActivities] = useState<RecentActivity[]>(initialRecentActivities);
   const [dailySummary, setDailySummary] = useState('');
   const [isSummaryLoading, setSummaryLoading] = useState(false);
   const { toast } = useToast();
@@ -75,15 +43,24 @@ export default function DashboardPage() {
     }
   }, [user, isUserLoading, router]);
 
-
-  const stats: DailyStats = useMemo(() => {
+  const stats: WriteDailySummaryInput = useMemo(() => {
     return {
       leadsCollected: leads.length,
       emailsSent: leads.filter(l => l.status !== 'New').length,
       hotLeads: leads.filter(l => l.score === 'Hot').length,
       warmLeads: leads.filter(l => l.score === 'Warm').length,
       coldLeads: leads.filter(l => l.score === 'Cold').length,
-      engagementRate: Math.round((leads.filter(l => l.status === 'Engaged' || l.status === 'Converted').length / (leads.filter(l => l.status !== 'New').length || 1)) * 100),
+      smsLeads: 2,
+      smsOpenRate: 85,
+      smsResponseRate: 25,
+      emailLeads: 10,
+      emailOpenRate: 60,
+      emailResponseRate: 15,
+      websiteLeads: 18,
+      aiAgentCallLeads: 3,
+      liveAgentCallLeads: 5,
+      policiesInUnderwriting: 7,
+      policiesSubmitted: 4,
     };
   }, [leads]);
   
@@ -126,9 +103,29 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
-      <div className="grid auto-rows-max items-start gap-4 md:gap-8">
-        <StatCards stats={stats} summary={dailySummary} onGenerateSummary={handleGenerateSummary} isSummaryLoading={isSummaryLoading}/>
+    <div className="flex-1 space-y-4 p-4 sm:px-6 sm:py-0 md:space-y-8">
+      <Card className="sm:col-span-2 md:col-span-4">
+         <CardHeader className="pb-2 flex-row items-center justify-between">
+            <div className='flex items-center gap-2'>
+              <Bot className="h-5 w-5 text-primary" />
+              <CardTitle className="text-base font-semibold">
+                  AI Daily Summary
+              </CardTitle>
+            </div>
+            <Button variant="ghost" size="icon" onClick={handleGenerateSummary} disabled={isSummaryLoading}>
+                <RefreshCw className={`h-4 w-4 ${isSummaryLoading ? 'animate-spin' : ''}`} />
+            </Button>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            {isSummaryLoading && !summary ? "Generating your daily report..." : summary || "Click the refresh button to generate your daily summary."}
+          </p>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-2">
+        <StatCards stats={stats} />
+        <RecentActivityFeed activities={recentActivities} />
       </div>
     </div>
   );

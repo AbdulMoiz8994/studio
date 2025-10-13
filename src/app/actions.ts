@@ -5,11 +5,11 @@ import {
 } from '@/ai/flows/craft-personalized-emails';
 import {
   writeDailySummary,
+  WriteDailySummaryInput,
 } from '@/ai/flows/write-daily-summary';
 import {
   scoreLeadIntent,
 } from '@/ai/flows/score-lead-intent';
-import type { DailyStats } from '@/lib/types';
 
 
 export async function scoreLead(leadContext: string) {
@@ -22,14 +22,7 @@ export async function craftEmail(leadName: string, leadContext: string, insuranc
   return result;
 }
 
-export async function getDailySummary(stats: DailyStats) {
-  const result = await writeDailySummary({
-    leadsCollected: stats.leadsCollected,
-    emailsSent: stats.emailsSent,
-    hotLeads: stats.hotLeads,
-    warmLeads: stats.warmLeads,
-    coldLeads: stats.coldLeads,
-    engagementRate: stats.engagementRate,
-  });
+export async function getDailySummary(stats: WriteDailySummaryInput) {
+  const result = await writeDailySummary(stats);
   return result;
 }

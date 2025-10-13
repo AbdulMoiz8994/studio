@@ -17,14 +17,22 @@ const WriteDailySummaryInputSchema = z.object({
   hotLeads: z.number().describe('The number of leads scored as hot today.'),
   warmLeads: z.number().describe('The number of leads scored as warm today.'),
   coldLeads: z.number().describe('The number of leads scored as cold today.'),
-  engagementRate: z
-    .number()
-    .describe('The email engagement rate (opens and replies) today.'),
+  smsLeads: z.number().describe('Number of leads from SMS.'),
+  smsOpenRate: z.number().describe('Open rate for SMS messages.'),
+  smsResponseRate: z.number().describe('Response rate for SMS messages.'),
+  emailLeads: z.number().describe('Number of leads from email.'),
+  emailOpenRate: z.number().describe('Open rate for emails.'),
+  emailResponseRate: z.number().describe('Response rate for emails.'),
+  websiteLeads: z.number().describe('Number of leads from the website.'),
+  aiAgentCallLeads: z.number().describe('Number of leads from AI agent calls.'),
+  liveAgentCallLeads: z.number().describe('Number of leads from live agent calls.'),
+  policiesInUnderwriting: z.number().describe('Number of policies currently in underwriting.'),
+  policiesSubmitted: z.number().describe('Number of policies submitted today.'),
 });
 export type WriteDailySummaryInput = z.infer<typeof WriteDailySummaryInputSchema>;
 
 const WriteDailySummaryOutputSchema = z.object({
-  summary: z.string().describe('A concise summary of the daily metrics.'),
+  summary: z.string().describe('A concise summary of the daily metrics for a life insurance business.'),
 });
 export type WriteDailySummaryOutput = z.infer<typeof WriteDailySummaryOutputSchema>;
 
@@ -36,17 +44,26 @@ const prompt = ai.definePrompt({
   name: 'writeDailySummaryPrompt',
   input: {schema: WriteDailySummaryInputSchema},
   output: {schema: WriteDailySummaryOutputSchema},
-  prompt: `You are an AI assistant tasked with summarizing daily marketing metrics.
+  prompt: `You are an AI assistant tasked with summarizing daily metrics for a life insurance business.
 
   Here are today's key metrics:
-  - Leads Collected: {{leadsCollected}}
-  - Emails Sent: {{emailsSent}}
+  - Total Leads Collected: {{leadsCollected}}
   - Hot Leads: {{hotLeads}}
   - Warm Leads: {{warmLeads}}
   - Cold Leads: {{coldLeads}}
-  - Engagement Rate: {{engagementRate}}%
+  
+  Lead Sources:
+  - Website: {{websiteLeads}}
+  - Email: {{emailLeads}} (Open Rate: {{emailOpenRate}}%, Response Rate: {{emailResponseRate}}%)
+  - SMS: {{smsLeads}} (Open Rate: {{smsOpenRate}}%, Response Rate: {{smsResponseRate}}%)
+  - AI Agent Calls: {{aiAgentCallLeads}}
+  - Live Agent Calls: {{liveAgentCallLeads}}
 
-  Write a concise summary (around 50-75 words) highlighting the most important takeaways from these metrics. Focus on trends and areas for improvement. Write in the first person perspective, as if you are informing the user of the daily report. Use a professional and informative tone.
+  Policy Pipeline:
+  - Policies Submitted Today: {{policiesSubmitted}}
+  - Policies Currently in Underwriting: {{policiesInUnderwriting}}
+
+  Write a concise summary (around 75-100 words) highlighting the most important takeaways from these metrics. Focus on trends, channel performance, and the overall health of the sales funnel. Write in the first person perspective, as if you are informing the user of the daily report. Use a professional and informative tone.
   `,
 });
 
