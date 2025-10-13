@@ -60,12 +60,11 @@ const initialLeads: Lead[] = [
   },
 ];
 
-const initialSalesLeads: Lead[] = [];
-const initialRecruitmentLeads: Lead[] = [];
+const initialSalesLeads: Lead[] = initialLeads.filter(l => l.score === 'Hot' || l.score === 'Warm');
+const initialRecruitmentLeads: Lead[] = initialLeads.filter(l => l.score === 'Cold');
 
 
 export default function LeadsPage() {
-  const [leads, setLeads] = useState<Lead[]>(initialLeads);
   const [salesLeads, setSalesLeads] = useState<Lead[]>(initialSalesLeads);
   const [recruitmentLeads, setRecruitmentLeads] = useState<Lead[]>(initialRecruitmentLeads);
   const [searchTerm, setSearchTerm] = useState('');
@@ -77,7 +76,6 @@ export default function LeadsPage() {
       )
     );
 
-  const filteredLeads = filterLeads(leads);
   const filteredSalesLeads = filterLeads(salesLeads);
   const filteredRecruitmentLeads = filterLeads(recruitmentLeads);
 
@@ -103,15 +101,11 @@ export default function LeadsPage() {
           />
         </div>
         
-        <Tabs defaultValue="leads" className="flex-1">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="leads">Leads</TabsTrigger>
+        <Tabs defaultValue="sales" className="flex-1">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="sales">Sales Leads</TabsTrigger>
             <TabsTrigger value="recruitment">Recruitment Leads</TabsTrigger>
           </TabsList>
-          <TabsContent value="leads" className="mt-4">
-            <LeadList allLeads={leads} setAllLeads={setLeads} filteredLeads={filteredLeads} />
-          </TabsContent>
           <TabsContent value="sales" className="mt-4">
              <LeadList allLeads={salesLeads} setAllLeads={setSalesLeads} filteredLeads={filteredSalesLeads} />
           </TabsContent>
