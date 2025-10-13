@@ -1,10 +1,10 @@
+
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { DailyStats, Lead } from '@/lib/types';
 import StatCards from '@/components/dashboard/stat-cards';
-import LeadTable from '@/components/dashboard/lead-table';
 import { getDailySummary } from './actions';
 import { useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
@@ -64,7 +64,7 @@ const initialLeads: Lead[] = [
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [leads, setLeads] = useState<Lead[]>(initialLeads);
+  const [leads] = useState<Lead[]>(initialLeads);
   const [dailySummary, setDailySummary] = useState('');
   const [isSummaryLoading, setSummaryLoading] = useState(false);
   const { toast } = useToast();
@@ -129,7 +129,6 @@ export default function DashboardPage() {
     <div className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
       <div className="grid auto-rows-max items-start gap-4 md:gap-8">
         <StatCards stats={stats} summary={dailySummary} onGenerateSummary={handleGenerateSummary} isSummaryLoading={isSummaryLoading}/>
-        <LeadTable leads={leads} setLeads={setLeads} />
       </div>
     </div>
   );
