@@ -6,7 +6,7 @@ export type Lead = {
   location: string;
   sourceUrl: string;
   context?: string;
-  score?: 'Hot' | 'Warm' | 'Cold';
+  score?: 'Hot' | 'Warm' | 'Cold' | '';
   scoreReason?: string;
   status: 'New' | 'Contacted' | 'Engaged' | 'Converted' | 'Unqualified';
   licenseNumber?: string;

@@ -4,10 +4,11 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, Upload } from 'lucide-react';
 import type { Lead } from '@/lib/types';
 import LeadList from '@/components/leads/lead-list';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ImportLeadsDialog from '@/components/leads/import-leads-dialog';
 
 const initialLeads: Lead[] = [
   {
@@ -97,6 +98,7 @@ export default function LeadsPage() {
   const [salesLeads, setSalesLeads] = useState<Lead[]>(initialSalesLeads);
   const [recruitmentLeads, setRecruitmentLeads] = useState<Lead[]>(initialRecruitmentLeads);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isImportOpen, setImportOpen] = useState(false);
 
   const filterLeads = (leadsToFilter: Lead[]) =>
     leadsToFilter.filter((lead) =>
@@ -105,18 +107,31 @@ export default function LeadsPage() {
       )
     );
 
+  const handleLeadsImported = (newLeads: Lead[], targetList: 'sales' | 'recruitment') => {
+    if (targetList === 'sales') {
+      setSalesLeads(prev => [...prev, ...newLeads]);
+    } else {
+      setRecruitmentLeads(prev => [...prev, ...newLeads]);
+    }
+  };
+
   const filteredSalesLeads = filterLeads(salesLeads);
   const filteredRecruitmentLeads = filterLeads(recruitmentLeads);
-
 
   return (
     <div className="flex h-full flex-col">
        <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background px-4 sm:px-6">
         <h1 className="text-xl font-semibold">Leads</h1>
-        <Button size="icon" variant="ghost">
-          <Plus className="h-5 w-5" />
-          <span className="sr-only">Add Lead</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button size="icon" variant="outline" onClick={() => setImportOpen(true)}>
+            <Upload className="h-5 w-5" />
+            <span className="sr-only">Import Leads</span>
+          </Button>
+          <Button size="icon" variant="ghost">
+            <Plus className="h-5 w-5" />
+            <span className="sr-only">Add Lead</span>
+          </Button>
+        </div>
       </header>
       <div className="flex flex-1 flex-col gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
         <div className="relative">
@@ -143,8 +158,11 @@ export default function LeadsPage() {
           </TabsContent>
         </Tabs>
       </div>
+      <ImportLeadsDialog
+        isOpen={isImportOpen}
+        onClose={() => setImportOpen(false)}
+        onLeadsImported={handleLeadsImported}
+      />
     </div>
   );
 }
-
-    
