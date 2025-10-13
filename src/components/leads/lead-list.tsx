@@ -65,11 +65,11 @@ export default function LeadList({ collectionRef, filteredLeads }: LeadListProps
   const firestore = useFirestore();
 
   const handleScoreLead = async (lead: Lead) => {
-    if (!lead || !lead.context) {
+    if (!lead || !lead.id || !lead.context) {
       toast({
         variant: 'destructive',
         title: 'Scoring Failed',
-        description: 'Lead context is missing.',
+        description: 'Lead context or ID is missing.',
       });
       return;
     }
@@ -107,7 +107,7 @@ export default function LeadList({ collectionRef, filteredLeads }: LeadListProps
   };
 
   const handleUpdateStatus = (leadId: string, status: Lead['status']) => {
-    if (!collectionRef) return;
+    if (!collectionRef || !leadId) return;
     const leadRef = doc(firestore, collectionRef.path, leadId);
     updateDocumentNonBlocking(leadRef, { status });
   };
@@ -149,7 +149,7 @@ export default function LeadList({ collectionRef, filteredLeads }: LeadListProps
                     <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                       <DropdownMenuLabel>Actions</DropdownMenuLabel>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => setCraftingEmailLead(lead)}>
+                      <DropdownMenuItem onClick={() => setCraftingEmailLead(lead)} disabled={!lead.context}>
                         <Mail className="mr-2 h-4 w-4" />
                         AI Email
                       </DropdownMenuItem>
@@ -172,14 +172,14 @@ export default function LeadList({ collectionRef, filteredLeads }: LeadListProps
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
                           {statusOptions.map(status => (
-                             <DropdownMenuItem key={status} onClick={() => handleUpdateStatus(lead.id, status)}>
+                             <DropdownMenuItem key={status} onClick={() => handleUpdateStatus(lead.id, status)} disabled={!lead.id}>
                               {status}
                             </DropdownMenuItem>
                           ))}
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleScoreLead(lead)}>
+                      <DropdownMenuItem onClick={() => handleScoreLead(lead)} disabled={!lead.context || !lead.id}>
                         {loadingStates[`score-${lead.id}`] ? (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (

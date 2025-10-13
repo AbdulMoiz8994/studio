@@ -15,7 +15,7 @@ import { useCollection } from '@/firebase/firestore/use-collection';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-
+import { flLeads } from './import-script';
 
 export default function LeadsPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -35,7 +35,17 @@ export default function LeadsPage() {
   }, [firestore, user]);
 
   const { data: salesLeads, isLoading: isSalesLoading, error: salesError } = useCollection<Lead>(salesLeadsCollection);
-  const { data: recruitmentLeads, isLoading: isRecruitmentLoading, error: recruitmentError } = useCollection<Lead>(recruitmentLeadsCollection);
+  const { data: recruitmentLeadsData, isLoading: isRecruitmentLoading, error: recruitmentError } = useCollection<Lead>(recruitmentLeadsCollection);
+
+  const recruitmentLeads = useMemo(() => {
+    // This is a temporary measure to combine Firestore data with the new import.
+    // In a real-world scenario, the import script would run once, and this combination logic would be removed.
+    const combined = [...(recruitmentLeadsData || [])];
+    const existingIds = new Set(combined.map(l => l.id));
+    const newLeads = flLeads.filter(l => !existingIds.has(l.id));
+    return [...combined, ...newLeads];
+  }, [recruitmentLeadsData]);
+
 
   const filterLeads = (leadsToFilter: Lead[] | null) => {
     if (!leadsToFilter) return [];
@@ -52,9 +62,11 @@ export default function LeadsPage() {
 
     toast({ title: 'Importing leads...', description: 'This may take a moment.' });
     try {
-      const promises = newLeads.map(lead => addDocumentNonBlocking(targetCollection, lead));
-      await Promise.all(promises);
-      toast({ title: 'Import Successful', description: `${newLeads.length} leads have been added to ${targetList === 'sales' ? 'Sales Leads' : 'Recruitment Leads'}.` });
+      // Note: This is a non-blocking import. The UI will update as leads are added.
+      newLeads.forEach(lead => {
+        addDocumentNonBlocking(targetCollection, lead)
+      });
+      toast({ title: 'Import Started', description: `Your leads are being added to ${targetList === 'sales' ? 'Sales Leads' : 'Recruitment Leads'}.` });
     } catch (error: any) {
       console.error('Error importing leads:', error);
       toast({ variant: 'destructive', title: 'Import Failed', description: error.message });
@@ -122,3 +134,4 @@ export default function LeadsPage() {
     </div>
   );
 }
+
