@@ -4,9 +4,9 @@
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import type { ChartConfig } from '@/components/ui/chart';
-import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
+import { ChartContainer, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import type { WriteDailySummaryInput } from '@/ai/flows/write-daily-summary';
 import StatCards from '@/components/dashboard/stat-cards';
 
@@ -35,25 +35,52 @@ const leadSourcesData = [
   { name: 'Live Agent', value: 70, fill: "hsl(var(--chart-5))"  },
 ];
 
+const leadSourcesChartConfig = {
+    value: {
+        label: "Leads"
+    },
+    Website: {
+      label: "Website",
+      color: "hsl(var(--chart-1))",
+    },
+    Email: {
+      label: "Email",
+      color: "hsl(var(--chart-2))",
+    },
+    SMS: {
+      label: "SMS",
+      color: "hsl(var(--chart-3))",
+    },
+    "AI Calls": {
+        label: "AI Calls",
+        color: "hsl(var(--chart-4))",
+    },
+    "Live Agent": {
+        label: "Live Agent",
+        color: "hsl(var(--chart-5))",
+    }
+} satisfies ChartConfig
+
+
 const policyFunnelData = [
-    { name: 'Submitted', value: 40 },
-    { name: 'In Underwriting', value: 25 },
-    { name: 'Approved', value: 15 },
+    { name: 'Submitted', value: 40, fill: "hsl(var(--chart-1))" },
+    { name: 'In Underwriting', value: 25, fill: "hsl(var(--chart-2))" },
+    { name: 'Approved', value: 15, fill: "hsl(var(--chart-3))" },
 ];
 
 const policyFunnelChartConfig = {
     value: {
       label: "Count",
     },
-    submitted: {
+    Submitted: {
       label: "Submitted",
       color: "hsl(var(--chart-1))",
     },
-    underwriting: {
+    "In Underwriting": {
       label: "In Underwriting",
       color: "hsl(var(--chart-2))",
     },
-    approved: {
+    Approved: {
         label: "Approved",
         color: "hsl(var(--chart-3))",
     }
@@ -119,6 +146,7 @@ export default function AnalyticsPage() {
                                         <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} />
                                         <YAxis />
                                         <Tooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                                        <Legend content={<ChartLegendContent />} />
                                         <Line dataKey="leads" type="monotone" stroke="var(--color-leads)" strokeWidth={2} dot={true} />
                                     </LineChart>
                                 </ChartContainer>
@@ -129,15 +157,16 @@ export default function AnalyticsPage() {
                                 <CardTitle>Lead Sources</CardTitle>
                                 <CardDescription>Breakdown of leads by acquisition channel.</CardDescription>
                             </CardHeader>
-                            <CardContent className="flex justify-center">
-                                <ChartContainer config={{}} className="h-[250px] w-full max-w-[300px]">
+                            <CardContent className="flex items-center justify-center">
+                                <ChartContainer config={leadSourcesChartConfig} className="h-[250px] w-full max-w-[300px]">
                                     <PieChart>
-                                        <Tooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
+                                        <Tooltip content={<ChartTooltipContent nameKey="name" />} />
                                         <Pie data={leadSourcesData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100}>
-                                            {leadSourcesData.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={entry.fill} />
+                                            {leadSourcesData.map((entry) => (
+                                                <Cell key={`cell-${entry.name}`} fill={entry.fill} />
                                             ))}
                                         </Pie>
+                                        <ChartLegend content={<ChartLegendContent nameKey="name" />} className="mt-4" />
                                     </PieChart>
                                 </ChartContainer>
                             </CardContent>
@@ -154,12 +183,13 @@ export default function AnalyticsPage() {
                                     <CartesianGrid horizontal={false} />
                                     <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} />
                                     <XAxis type="number" dataKey="value" />
-                                    <Tooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                                    <Tooltip cursor={false} content={<ChartTooltipContent hideLabel indicator="dot" />} />
                                     <Bar dataKey="value" radius={5}>
-                                        {policyFunnelData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={index === 0 ? "hsl(var(--chart-1))" : index === 1 ? "hsl(var(--chart-2))" : "hsl(var(--chart-3))" } />
+                                        {policyFunnelData.map((entry) => (
+                                            <Cell key={`cell-${entry.name}`} fill={entry.fill} />
                                         ))}
                                     </Bar>
+                                    <ChartLegend content={<ChartLegendContent nameKey="name" />} />
                                 </BarChart>
                             </ChartContainer>
                         </CardContent>
