@@ -35,7 +35,7 @@ export default function DashboardPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const stats: WriteDailySummaryInput = useMemo(() => {
+  const stats: WriteDailySummaryInput & { adsRunning: number, adConversionRate: number } = useMemo(() => {
     // This should be replaced with live data from Firestore in a real app
     return {
       leadsCollected: 25,
@@ -54,6 +54,8 @@ export default function DashboardPage() {
       liveAgentCallLeads: 5,
       policiesInUnderwriting: 7,
       policiesSubmitted: 4,
+      adsRunning: 5,
+      adConversionRate: 2.5,
     };
   }, []);
   

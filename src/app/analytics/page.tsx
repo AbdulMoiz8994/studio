@@ -7,14 +7,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import type { ChartConfig } from '@/components/ui/chart';
 import { ChartContainer, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
-import type { WriteDailySummaryInput } from '@/ai/flows/write-daily-summary';
+import type { DailyStats } from '@/lib/types';
 import StatCards from '@/components/dashboard/stat-cards';
 
 const leadsOverTimeData = [
   { date: "2024-07-01", leads: 18 },
   { date: "2024-07-02", leads: 25 },
   { date: "2024-07-03", leads: 22 },
-  { date: "2024-07-04", leads: 30 },
+  { date: "2024--07-04", leads: 30 },
   { date: "2024-07-05", leads: 28 },
   { date: "2024-07-06", leads: 35 },
   { date: "2024-07-07", leads: 32 },
@@ -86,11 +86,23 @@ const policyFunnelChartConfig = {
     }
 } satisfies ChartConfig
 
+const adPerformanceData = [
+  { campaign: 'Facebook Campaign 1', clicks: 450, conversions: 32, cpc: 1.25 },
+  { campaign: 'Google Search Ads', clicks: 320, conversions: 45, cpc: 2.50 },
+  { campaign: 'Instagram Story Ads', clicks: 600, conversions: 55, cpc: 0.90 },
+  { campaign: 'LinkedIn Sponsored', clicks: 200, conversions: 15, cpc: 4.75 },
+];
+
+const adPerformanceChartConfig = {
+  clicks: { label: 'Clicks', color: 'hsl(var(--chart-1))' },
+  conversions: { label: 'Conversions', color: 'hsl(var(--chart-2))' },
+} satisfies ChartConfig;
+
+
 export default function AnalyticsPage() {
     const [timeRange, setTimeRange] = useState('7d');
 
-     const stats: WriteDailySummaryInput = useMemo(() => {
-        // This should be replaced with live data from Firestore in a real app
+     const stats: DailyStats = useMemo(() => {
         return {
         leadsCollected: 25,
         emailsSent: 50,
@@ -108,6 +120,8 @@ export default function AnalyticsPage() {
         liveAgentCallLeads: 5,
         policiesInUnderwriting: 7,
         policiesSubmitted: 4,
+        adsRunning: 5,
+        adConversionRate: 2.5,
         };
     }, []);
 
@@ -172,7 +186,8 @@ export default function AnalyticsPage() {
                             </CardContent>
                         </Card>
                     </div>
-                    <Card>
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
+                      <Card>
                         <CardHeader>
                             <CardTitle>Policy Funnel</CardTitle>
                             <CardDescription>Current status of all submitted policies.</CardDescription>
@@ -193,7 +208,27 @@ export default function AnalyticsPage() {
                                 </BarChart>
                             </ChartContainer>
                         </CardContent>
-                    </Card>
+                      </Card>
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>Ad Performance</CardTitle>
+                          <CardDescription>Clicks and conversions from recent ad campaigns.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <ChartContainer config={adPerformanceChartConfig} className="h-[250px] w-full">
+                            <BarChart data={adPerformanceData}>
+                              <CartesianGrid vertical={false} />
+                              <XAxis dataKey="campaign" tickLine={false} tickMargin={10} axisLine={false} tickFormatter={(value) => value.slice(0, 10) + '...'}/>
+                              <YAxis />
+                              <Tooltip content={<ChartTooltipContent indicator="dot" />} />
+                              <Legend content={<ChartLegendContent />} />
+                              <Bar dataKey="clicks" fill="var(--color-clicks)" radius={4} />
+                              <Bar dataKey="conversions" fill="var(--color-conversions)" radius={4} />
+                            </BarChart>
+                          </ChartContainer>
+                        </CardContent>
+                      </Card>
+                    </div>
                 </>
             )}
         </div>

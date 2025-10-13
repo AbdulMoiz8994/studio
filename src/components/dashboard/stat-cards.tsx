@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Users, Mail, Phone, Globe, Bot, UserCheck, FileText, FileCheck, Percent } from "lucide-react";
+import { Users, Mail, Phone, Globe, Bot, UserCheck, FileText, FileCheck, Percent, Megaphone } from "lucide-react";
 import type { DailyStats } from "@/lib/types";
 
 type StatCardsProps = {
@@ -17,6 +17,7 @@ type StatCardsProps = {
 export default function StatCards({ stats }: StatCardsProps) {
   const statItems = [
     { icon: Users, title: "Leads Collected", value: stats.leadsCollected, description: "Total leads today" },
+    { icon: Megaphone, title: "Ads Running", value: stats.adsRunning, description: `${stats.adConversionRate}% conv. rate` },
     { icon: Phone, title: "SMS Leads", value: stats.smsLeads, description: `${stats.smsResponseRate}% resp. rate` },
     { icon: Mail, title: "Email Leads", value: stats.emailLeads, description: `${stats.emailResponseRate}% resp. rate` },
     { icon: Globe, title: "Website Leads", value: stats.websiteLeads, description: "From your website form" },

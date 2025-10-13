@@ -3,12 +3,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users2, LineChart, Settings } from 'lucide-react';
+import { Home, Users2, LineChart, Settings, Megaphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/', icon: Home, label: 'Dashboard' },
   { href: '/leads', icon: Users2, label: 'Leads' },
+  { href: '/ads', icon: Megaphone, label: 'Ads' },
   { href: '/analytics', icon: LineChart, label: 'Analytics' },
   { href: '/settings', icon: Settings, label: 'Settings' },
 ];
@@ -22,7 +23,7 @@ export default function BottomNav() {
 
   return (
     <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background border-t border-border md:hidden">
-      <div className="grid h-full max-w-lg grid-cols-4 mx-auto font-medium">
+      <div className="grid h-full max-w-lg grid-cols-5 mx-auto font-medium">
         {navItems.map((item) => (
           <Link
             key={item.label}

@@ -20,7 +20,6 @@ export type DailyStats = {
   hotLeads: number;
   warmLeads: number;
   coldLeads: number;
-  // New detailed stats
   smsLeads: number;
   smsOpenRate: number;
   smsResponseRate: number;
@@ -32,6 +31,8 @@ export type DailyStats = {
   liveAgentCallLeads: number;
   policiesInUnderwriting: number;
   policiesSubmitted: number;
+  adsRunning: number;
+  adConversionRate: number;
 };
 
 export type RecentActivity = {

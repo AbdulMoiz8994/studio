@@ -10,6 +10,10 @@ import {
 import {
   scoreLeadIntent,
 } from '@/ai/flows/score-lead-intent';
+import {
+  generateAdCopy,
+  GenerateAdCopyInput
+} from '@/ai/flows/generate-ad-copy';
 
 
 export async function scoreLead(leadContext: string) {
@@ -25,4 +29,8 @@ export async function craftEmail(leadName: string, leadContext: string, insuranc
 export async function getDailySummary(stats: WriteDailySummaryInput) {
   const result = await writeDailySummary(stats);
   return result;
+}
+
+export async function generateAdCopyAction(input: GenerateAdCopyInput) {
+  return await generateAdCopy(input);
 }
