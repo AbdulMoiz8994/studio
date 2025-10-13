@@ -99,6 +99,7 @@ export default function AdsManagerPage() {
                   <SelectItem value="Facebook">Facebook / Instagram</SelectItem>
                   <SelectItem value="Google">Google Ads</SelectItem>
                   <SelectItem value="LinkedIn">LinkedIn</SelectItem>
+                  <SelectItem value="TikTok">TikTok</SelectItem>
                   <SelectItem value="Social Media">General Social Media</SelectItem>
                 </SelectContent>
               </Select>
@@ -212,6 +213,16 @@ export default function AdsManagerPage() {
               <div>
                 <p className="font-semibold">LinkedIn</p>
                 <p className="text-sm text-muted-foreground">Connect your LinkedIn Ads account.</p>
+              </div>
+            </div>
+             <Button variant="outline">Connect</Button>
+          </div>
+          <div className="flex items-center justify-between p-4 border rounded-lg">
+            <div className="flex items-center gap-4">
+              <LinkIcon className="h-6 w-6 text-muted-foreground" />
+              <div>
+                <p className="font-semibold">TikTok</p>
+                <p className="text-sm text-muted-foreground">Connect your TikTok Ads account.</p>
               </div>
             </div>
              <Button variant="outline">Connect</Button>
