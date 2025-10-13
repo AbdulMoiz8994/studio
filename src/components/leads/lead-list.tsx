@@ -48,7 +48,7 @@ type LeadListProps = {
   filteredLeads: Lead[];
 };
 
-const scoreColorMap = {
+const scoreColorMap: { [key: string]: string } = {
   Hot: 'bg-red-500',
   Warm: 'bg-yellow-500',
   Cold: 'bg-blue-500',
@@ -131,44 +131,44 @@ export default function LeadList({ allLeads, setAllLeads, filteredLeads }: LeadL
                   <Badge variant="outline">{lead.status}</Badge>
                    <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                       <DropdownMenuLabel>Actions</DropdownMenuLabel>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setCraftingEmailLead(lead); }}>
+                      <DropdownMenuItem onClick={() => setCraftingEmailLead(lead)}>
                         <Mail className="mr-2 h-4 w-4" />
                         AI Email
                       </DropdownMenuItem>
-                       <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
+                       <DropdownMenuItem>
                         <MessageSquare className="mr-2 h-4 w-4" />
                         AI SMS
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
+                      <DropdownMenuItem>
                         <Phone className="mr-2 h-4 w-4" />
                         AI Call
                       </DropdownMenuItem>
-                       <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
+                       <DropdownMenuItem>
                         <PhoneOutgoing className="mr-2 h-4 w-4" />
                         Agent Call
                       </DropdownMenuItem>
                       <DropdownMenuSub>
-                        <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenuSubTrigger>
                           <CheckCircle className="mr-2 h-4 w-4" />
                           Update Status
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
                           {statusOptions.map(status => (
-                             <DropdownMenuItem key={status} onClick={(e) => { e.stopPropagation(); handleUpdateStatus(lead.id, status); }}>
+                             <DropdownMenuItem key={status} onClick={() => handleUpdateStatus(lead.id, status)}>
                               {status}
                             </DropdownMenuItem>
                           ))}
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleScoreLead(lead.id); }}>
+                      <DropdownMenuItem onClick={() => handleScoreLead(lead.id)}>
                         {loadingStates[`score-${lead.id}`] ? (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (
@@ -194,8 +194,11 @@ export default function LeadList({ allLeads, setAllLeads, filteredLeads }: LeadL
                     <p><span className="font-semibold text-foreground">Status:</span> {lead.status}</p>
                     <p><span className="font-semibold text-foreground">Score:</span> {lead.score || 'Not Scored'}</p>
                     {lead.scoreReason && <p><span className="font-semibold text-foreground">Reason:</span> {lead.scoreReason}</p>}
-                    <p><span className="font-semibold text-foreground">Context:</span> {lead.context}</p>
-                    <p><span className="font-semibold text-foreground">Source:</span> <a href={lead.sourceUrl} target="_blank" rel="noopener noreferrer" className='underline'>{lead.sourceUrl}</a></p>
+                    {lead.licenseNumber && <p><span className="font-semibold text-foreground">License Number:</span> {lead.licenseNumber}</p>}
+                    {lead.npnNumber && <p><span className="font-semibold text-foreground">NPN Number:</span> {lead.npnNumber}</p>}
+                    {lead.dispositioning && <p><span className="font-semibold text-foreground">Dispositioning:</span> {lead.dispositioning}</p>}
+                    {lead.context && <p><span className="font-semibold text-foreground">Context:</span> {lead.context}</p>}
+                    {lead.sourceUrl && <p><span className="font-semibold text-foreground">Source:</span> <a href={lead.sourceUrl} target="_blank" rel="noopener noreferrer" className='underline'>{lead.sourceUrl}</a></p>}
                   </div>
                 </div>
             </SheetContent>

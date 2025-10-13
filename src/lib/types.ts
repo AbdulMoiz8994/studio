@@ -9,6 +9,9 @@ export type Lead = {
   score?: 'Hot' | 'Warm' | 'Cold';
   scoreReason?: string;
   status: 'New' | 'Contacted' | 'Engaged' | 'Converted' | 'Unqualified';
+  licenseNumber?: string;
+  npnNumber?: string;
+  dispositioning?: string;
 };
 
 export type DailyStats = {
