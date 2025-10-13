@@ -25,14 +25,14 @@ export default function LeadsPage() {
   const { toast } = useToast();
 
   const salesLeadsCollection = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, 'users', user.uid, 'salesLeads');
-  }, [firestore, user]);
+    if (!firestore) return null;
+    return collection(firestore, 'salesLeads');
+  }, [firestore]);
 
   const recruitmentLeadsCollection = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, 'users', user.uid, 'recruitmentLeads');
-  }, [firestore, user]);
+    if (!firestore) return null;
+    return collection(firestore, 'recruitmentLeads');
+  }, [firestore]);
 
   const { data: salesLeads, isLoading: isSalesLoading, error: salesError } = useCollection<Lead>(salesLeadsCollection);
   const { data: recruitmentLeadsData, isLoading: isRecruitmentLoading, error: recruitmentError } = useCollection<Lead>(recruitmentLeadsCollection);
