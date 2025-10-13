@@ -27,11 +27,11 @@ const SettingsSection = ({ title, children }: { title: string; children: React.R
   </div>
 );
 
-const SettingsItem = ({ icon, text, action }: { icon: React.ElementType; text: string; action: React.ReactNode; }) => (
+const SettingsItem = ({ icon: Icon, text, action }: { icon: React.ElementType; text: string; action: React.ReactNode; }) => (
     <div className="flex items-center justify-between p-4 border-b last:border-b-0">
         <div className="flex items-center">
         <div className="p-2 bg-secondary rounded-lg mr-4">
-            <icon className="h-5 w-5 text-secondary-foreground" />
+            <Icon className="h-5 w-5 text-secondary-foreground" />
         </div>
         <span className="text-foreground">{text}</span>
         </div>
