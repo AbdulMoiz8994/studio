@@ -9,7 +9,7 @@ const navItems = [
   { href: '/', icon: Home, label: 'Dashboard' },
   { href: '#', icon: Users2, label: 'Leads' },
   { href: '#', icon: LineChart, label: 'Analytics' },
-  { href: '#', icon: Settings, label: 'Settings' },
+  { href: '/settings', icon: Settings, label: 'Settings' },
 ];
 
 export default function BottomNav() {
