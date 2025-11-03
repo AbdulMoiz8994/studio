@@ -5,7 +5,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RecentActivity } from '@/lib/types';
 import StatCards from '@/components/dashboard/stat-cards';
-import { getDailySummary, triggerLeadHarvest, scoreAllLeads } from './actions';
+import { getDailySummary } from './actions';
 import { useUser } from '@/firebase';
 import { Loader2, Bot, RefreshCw, Zap, Target, Mail } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -27,8 +27,6 @@ export default function DashboardPage() {
   const [recentActivities] = useState<RecentActivity[]>(initialRecentActivities);
   const [dailySummary, setDailySummary] = useState('');
   const [isSummaryLoading, setSummaryLoading] = useState(false);
-  const [isHarvesting, setIsHarvesting] = useState(false);
-  const [isScoring, setIsScoring] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -84,42 +82,12 @@ export default function DashboardPage() {
     }
   };
 
-  const handleLeadHarvest = async () => {
-    setIsHarvesting(true);
-    try {
-      const result = await triggerLeadHarvest();
-      toast({
-        title: "Lead Harvest Complete",
-        description: `Found ${result.leadsFound} leads, added ${result.leadsAdded} new leads.`,
-      });
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Harvest Failed",
-        description: error.message || "Could not harvest leads at this time.",
-      });
-    } finally {
-      setIsHarvesting(false);
-    }
+  const handleLeadHarvest = () => {
+    router.push('/test-harvest');
   };
 
-  const handleScoreLeads = async () => {
-    setIsScoring(true);
-    try {
-      const result = await scoreAllLeads();
-      toast({
-        title: "Lead Scoring Complete",
-        description: `Scored ${result.scoredCount} out of ${result.totalUnscored} unscored leads.`,
-      });
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Scoring Failed",
-        description: error.message || "Could not score leads at this time.",
-      });
-    } finally {
-      setIsScoring(false);
-    }
+  const handleScoreLeads = () => {
+    // Do nothing for test deployment
   };
 
   useEffect(() => {
@@ -179,29 +147,20 @@ export default function DashboardPage() {
           <CardContent className="space-y-2">
             <Button 
               onClick={handleLeadHarvest} 
-              disabled={isHarvesting}
               className="w-full"
               size="sm"
             >
-              {isHarvesting ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : (
-                <Zap className="h-4 w-4 mr-2" />
-              )}
+              <Zap className="h-4 w-4 mr-2" />
               Harvest Leads
             </Button>
             <Button 
               onClick={handleScoreLeads} 
-              disabled={isScoring}
+              disabled
               variant="outline"
               className="w-full"
               size="sm"
             >
-              {isScoring ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : (
-                <Target className="h-4 w-4 mr-2" />
-              )}
+              <Target className="h-4 w-4 mr-2" />
               Score Leads
             </Button>
           </CardContent>

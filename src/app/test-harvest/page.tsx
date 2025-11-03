@@ -5,8 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Search, TestTube, CheckCircle2, XCircle, AlertCircle, Target, Mail, ArrowRight } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Loader2, Search, TestTube, XCircle, AlertCircle } from 'lucide-react';
 
 interface TestResult {
   keyword: string;
@@ -18,41 +17,12 @@ interface TestResult {
   quotaRemaining?: number;
 }
 
-interface ScoredLead {
-  lead: any;
-  score: {
-    intentScore: number;
-    intentLabel: 'Hot' | 'Warm' | 'Cold';
-    reason: string;
-    confidence: number;
-  };
-}
-
-interface EmailSequenceResult {
-  lead: any;
-  emails: Array<{
-    subject: string;
-    body: string;
-    sendDelay: number;
-    emailType: string;
-  }>;
-}
 
 export default function LeadHarvestTestPage() {
   const [keyword, setKeyword] = useState('life insurance agent Orlando');
   const [isTesting, setIsTesting] = useState(false);
   const [results, setResults] = useState<TestResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  
-  // Step 2: Lead Scoring
-  const [isScoring, setIsScoring] = useState(false);
-  const [scoredLeads, setScoredLeads] = useState<ScoredLead[]>([]);
-  const [scoringError, setScoringError] = useState<string | null>(null);
-  
-  // Step 3: Email Generation
-  const [isGeneratingEmails, setIsGeneratingEmails] = useState(false);
-  const [emailSequences, setEmailSequences] = useState<EmailSequenceResult[]>([]);
-  const [emailError, setEmailError] = useState<string | null>(null);
 
   const handleTest = async () => {
     setIsTesting(true);
@@ -73,9 +43,6 @@ export default function LeadHarvestTestPage() {
       }
 
       setResults(data);
-      // Reset subsequent steps when new extraction happens
-      setScoredLeads([]);
-      setEmailSequences([]);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -83,104 +50,6 @@ export default function LeadHarvestTestPage() {
     }
   };
 
-  const handleScoreLeads = async () => {
-    if (!results?.extractedLeads || results.extractedLeads.length === 0) {
-      setScoringError('No leads to score. Extract leads first.');
-      return;
-    }
-
-    setIsScoring(true);
-    setScoringError(null);
-    setScoredLeads([]);
-
-    try {
-      const scored: ScoredLead[] = [];
-      
-      for (const lead of results.extractedLeads) {
-        try {
-          const response = await fetch('/api/test-score-lead', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              leadContext: `${lead.name} from ${lead.city} found via ${lead.source} using keyword "${lead.keyword}". Intent tag: ${lead.intentTag}`,
-              location: lead.city,
-              source: lead.source,
-              keyword: lead.keyword,
-              intentTag: lead.intentTag,
-            }),
-          });
-
-          if (!response.ok) {
-            throw new Error('Scoring failed');
-          }
-
-          const scoreData = await response.json();
-          scored.push({
-            lead,
-            score: scoreData,
-          });
-        } catch (err: any) {
-          console.error(`Failed to score lead ${lead.email}:`, err);
-        }
-      }
-
-      setScoredLeads(scored);
-    } catch (err: any) {
-      setScoringError(err.message);
-    } finally {
-      setIsScoring(false);
-    }
-  };
-
-  const handleGenerateEmails = async () => {
-    if (scoredLeads.length === 0) {
-      setEmailError('No scored leads. Score leads first.');
-      return;
-    }
-
-    setIsGeneratingEmails(true);
-    setEmailError(null);
-    setEmailSequences([]);
-
-    try {
-      const sequences: EmailSequenceResult[] = [];
-      
-      for (const scoredLead of scoredLeads) {
-        try {
-          const response = await fetch('/api/test-generate-emails', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              leadName: scoredLead.lead.name,
-              leadEmail: scoredLead.lead.email,
-              leadCity: scoredLead.lead.city,
-              leadContext: `Found via ${scoredLead.lead.source} using keyword "${scoredLead.lead.keyword}". Intent: ${scoredLead.lead.intentTag}`,
-              intentScore: scoredLead.score.intentScore,
-              intentLabel: scoredLead.score.intentLabel,
-            }),
-          });
-
-          if (!response.ok) {
-            throw new Error('Email generation failed');
-          }
-
-          const emailData = await response.json();
-          sequences.push({
-            lead: scoredLead.lead,
-            emails: emailData.emails,
-          });
-        } catch (err: any) {
-          console.error(`Failed to generate emails for ${scoredLead.lead.email}:`, err);
-        }
-      }
-
-      setEmailSequences(sequences);
-    } catch (err: any) {
-      setEmailError(err.message);
-    } finally {
-      setIsGeneratingEmails(false);
-    }
-  };
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -352,178 +221,6 @@ export default function LeadHarvestTestPage() {
                 </Card>
               )}
 
-              {/* Flow Progression */}
-              {results.extractedLeads && results.extractedLeads.length > 0 && (
-                <div className="pt-4 border-t">
-                  <div className="flex items-center gap-2 mb-4">
-                    <ArrowRight className="h-5 w-5 text-muted-foreground" />
-                    <h3 className="text-lg font-semibold">Next Steps in Flow</h3>
-                  </div>
-                  
-                  <div className="space-y-4">
-                    {/* Step 2: Lead Scoring */}
-                    <Card className="border-2">
-                      <CardHeader>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <Target className="h-5 w-5 text-primary" />
-                            <CardTitle className="text-base">Step 2: Score Leads</CardTitle>
-                          </div>
-                          <Button 
-                            onClick={handleScoreLeads} 
-                            disabled={isScoring || scoredLeads.length > 0}
-                            size="sm"
-                          >
-                            {isScoring ? (
-                              <>
-                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                Scoring...
-                              </>
-                            ) : scoredLeads.length > 0 ? (
-                              <>
-                                <CheckCircle2 className="h-4 w-4 mr-2" />
-                                Scored ({scoredLeads.length})
-                              </>
-                            ) : (
-                              <>
-                                <Target className="h-4 w-4 mr-2" />
-                                Score All Leads
-                              </>
-                            )}
-                          </Button>
-                        </div>
-                        <CardDescription>
-                          Use AI to score each lead's intent (Hot/Warm/Cold) based on context
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        {scoringError && (
-                          <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg mb-4">
-                            <p className="text-sm text-destructive">{scoringError}</p>
-                          </div>
-                        )}
-                        {scoredLeads.length > 0 && (
-                          <div className="space-y-2">
-                            {scoredLeads.map((scored, idx) => (
-                              <div key={idx} className="p-3 border rounded-lg">
-                                <div className="flex items-start justify-between">
-                                  <div className="flex-1">
-                                    <p className="font-medium">{scored.lead.name}</p>
-                                    <p className="text-xs text-muted-foreground">{scored.lead.email}</p>
-                                  </div>
-                                  <Badge 
-                                    variant={
-                                      scored.score.intentLabel === 'Hot' ? 'destructive' :
-                                      scored.score.intentLabel === 'Warm' ? 'default' : 'secondary'
-                                    }
-                                  >
-                                    {scored.score.intentLabel} ({scored.score.intentScore}/100)
-                                  </Badge>
-                                </div>
-                                <p className="text-xs text-muted-foreground mt-2">
-                                  {scored.score.reason}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-
-                    {/* Step 3: Email Generation */}
-                    {scoredLeads.length > 0 && (
-                      <Card className="border-2">
-                        <CardHeader>
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <Mail className="h-5 w-5 text-primary" />
-                              <CardTitle className="text-base">Step 3: Generate Email Sequences</CardTitle>
-                            </div>
-                            <Button 
-                              onClick={handleGenerateEmails} 
-                              disabled={isGeneratingEmails || emailSequences.length > 0}
-                              size="sm"
-                            >
-                              {isGeneratingEmails ? (
-                                <>
-                                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                  Generating...
-                                </>
-                              ) : emailSequences.length > 0 ? (
-                                <>
-                                  <CheckCircle2 className="h-4 w-4 mr-2" />
-                                  Generated ({emailSequences.length})
-                                </>
-                              ) : (
-                                <>
-                                  <Mail className="h-4 w-4 mr-2" />
-                                  Generate Emails
-                                </>
-                              )}
-                            </Button>
-                          </div>
-                          <CardDescription>
-                            Generate personalized 3-email sequences for each scored lead
-                          </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                          {emailError && (
-                            <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg mb-4">
-                              <p className="text-sm text-destructive">{emailError}</p>
-                            </div>
-                          )}
-                          {emailSequences.length > 0 && (
-                            <Tabs defaultValue="0" className="w-full">
-                              <TabsList className="grid w-full" style={{ gridTemplateColumns: `repeat(${Math.min(emailSequences.length, 5)}, 1fr)` }}>
-                                {emailSequences.map((seq, idx) => (
-                                  <TabsTrigger key={idx} value={idx.toString()} className="text-xs truncate">
-                                    {seq.lead.name.split(' ')[0]}
-                                  </TabsTrigger>
-                                ))}
-                              </TabsList>
-                              {emailSequences.map((seq, idx) => (
-                                <TabsContent key={idx} value={idx.toString()} className="mt-4">
-                                  <div className="space-y-4">
-                                    <div className="p-3 bg-muted rounded-lg">
-                                      <p className="text-sm font-medium">{seq.lead.name}</p>
-                                      <p className="text-xs text-muted-foreground">{seq.lead.email} • {seq.lead.city}</p>
-                                    </div>
-                                    {seq.emails.map((email, emailIdx) => (
-                                      <Card key={emailIdx}>
-                                        <CardHeader>
-                                          <div className="flex items-center justify-between">
-                                            <CardTitle className="text-sm">
-                                              Email {emailIdx + 1} - {email.emailType === 'introduction' ? 'Introduction' : 
-                                                                     email.emailType === 'follow_up' ? 'Follow Up' : 'Final Offer'}
-                                            </CardTitle>
-                                            <Badge variant="outline">{email.sendDelay}h delay</Badge>
-                                          </div>
-                                        </CardHeader>
-                                        <CardContent className="space-y-3">
-                                          <div>
-                                            <p className="text-xs font-medium text-muted-foreground mb-1">Subject:</p>
-                                            <p className="text-sm font-semibold">{email.subject}</p>
-                                          </div>
-                                          <div>
-                                            <p className="text-xs font-medium text-muted-foreground mb-1">Body:</p>
-                                            <div className="p-3 bg-muted rounded-lg text-sm whitespace-pre-wrap">
-                                              {email.body}
-                                            </div>
-                                          </div>
-                                        </CardContent>
-                                      </Card>
-                                    ))}
-                                  </div>
-                                </TabsContent>
-                              ))}
-                            </Tabs>
-                          )}
-                        </CardContent>
-                      </Card>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </CardContent>
