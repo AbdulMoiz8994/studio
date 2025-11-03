@@ -38,7 +38,10 @@ export default function CraftEmailDialog({ lead, isOpen, onClose }: CraftEmailDi
             throw new Error("Lead context is required to craft an email.");
           }
           const result = await craftEmail(lead.name, lead.context, "life insurance");
-          setEmailContent(result);
+          setEmailContent({
+            subject: result.emailSubject,
+            body: result.emailBody,
+          });
         } catch (error: any) {
           console.error("Failed to craft email:", error);
           const errorMessage = error.message || "Could not generate email at this time.";

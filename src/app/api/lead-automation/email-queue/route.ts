@@ -52,7 +52,14 @@ export async function GET(request: NextRequest) {
     const emailSequences = snapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data()
-    }));
+    })) as Array<{
+      id: string;
+      leadEmail: string;
+      leadName: string;
+      leadCity: string;
+      intentLabel: string;
+      emails: Array<{ subject: string; body: string; sendDelay: number }>;
+    }>;
 
     // Format emails for n8n to send
     const emailsToSend = emailSequences.map(seq => ({

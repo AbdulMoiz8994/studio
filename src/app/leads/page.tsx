@@ -88,7 +88,22 @@ export default function LeadsPage() {
     }, [firestore]);
 
     const { data: insuranceLeads, isLoading: isInsuranceLoading } = useCollection<InsuranceLead>(insuranceLeadsCollection);
-    const filteredInsuranceLeads = filterLeads(insuranceLeads);
+    
+    // Convert InsuranceLead to Lead format for filtering
+    const convertedLeads: Lead[] | null = insuranceLeads ? insuranceLeads.map(lead => ({
+      id: lead.id,
+      name: lead.name,
+      email: lead.email,
+      phone: lead.phone || '',
+      location: lead.city,
+      sourceUrl: lead.sourceUrl,
+      context: `Found via ${lead.source} using keyword "${lead.keyword}". Intent: ${lead.intentTag}`,
+      score: lead.intentLabel || '',
+      scoreReason: lead.scoreReason,
+      status: lead.status,
+    })) : null;
+    
+    const filteredInsuranceLeads = filterLeads(convertedLeads);
 
     if (isInsuranceLoading) {
       return (
@@ -106,51 +121,59 @@ export default function LeadsPage() {
           </div>
         ) : (
           <div className="grid gap-4">
-            {filteredInsuranceLeads.map((lead) => (
-              <div key={lead.id} className="border rounded-lg p-4 space-y-2">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-1">
-                    <h3 className="font-medium">{lead.name}</h3>
-                    <p className="text-sm text-muted-foreground">{lead.email}</p>
-                    {lead.phone && <p className="text-sm text-muted-foreground">{lead.phone}</p>}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {lead.intentLabel && (
-                      <Badge 
-                        variant={
-                          lead.intentLabel === 'Hot' ? 'destructive' :
-                          lead.intentLabel === 'Warm' ? 'default' : 'secondary'
-                        }
+            {filteredInsuranceLeads
+              .map((lead) => {
+                // Find the original InsuranceLead to access all properties
+                const originalLead = insuranceLeads?.find(l => l.id === lead.id);
+                if (!originalLead) return null;
+                
+                return (
+                <div key={lead.id} className="border rounded-lg p-4 space-y-2">
+                  <div className="flex items-start justify-between">
+                    <div className="space-y-1">
+                      <h3 className="font-medium">{lead.name}</h3>
+                      <p className="text-sm text-muted-foreground">{lead.email}</p>
+                      {lead.phone && <p className="text-sm text-muted-foreground">{lead.phone}</p>}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {originalLead.intentLabel && (
+                        <Badge 
+                          variant={
+                            originalLead.intentLabel === 'Hot' ? 'destructive' :
+                            originalLead.intentLabel === 'Warm' ? 'default' : 'secondary'
+                          }
+                        >
+                          {originalLead.intentLabel} ({originalLead.intentScore || 0})
+                        </Badge>
+                      )}
+                      <a 
+                        href={originalLead.sourceUrl} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-muted-foreground hover:text-primary"
                       >
-                        {lead.intentLabel} ({lead.intentScore || 0})
-                      </Badge>
-                    )}
-                    <a 
-                      href={lead.sourceUrl} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="text-muted-foreground hover:text-primary"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    </div>
                   </div>
+                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <Target className="h-3 w-3" />
+                      {originalLead.city}
+                    </span>
+                    <span>Source: {originalLead.source}</span>
+                    <span>Keyword: "{originalLead.keyword}"</span>
+                    <span>Found: {new Date(originalLead.dateFound).toLocaleDateString()}</span>
+                  </div>
+                  {originalLead.scoreReason && (
+                    <p className="text-xs text-muted-foreground bg-muted p-2 rounded">
+                      {originalLead.scoreReason}
+                    </p>
+                  )}
                 </div>
-                <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Target className="h-3 w-3" />
-                    {lead.city}
-                  </span>
-                  <span>Source: {lead.source}</span>
-                  <span>Keyword: "{lead.keyword}"</span>
-                  <span>Found: {new Date(lead.dateFound).toLocaleDateString()}</span>
-                </div>
-                {lead.scoreReason && (
-                  <p className="text-xs text-muted-foreground bg-muted p-2 rounded">
-                    {lead.scoreReason}
-                  </p>
-                )}
-              </div>
-            ))}
+              );
+              })
+              .filter(Boolean)}
           </div>
         )}
       </div>

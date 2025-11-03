@@ -58,16 +58,23 @@ export async function POST(request: NextRequest) {
             })
           );
 
+          // Ensure we have exactly 3 emails
+          const mappedEmails = emailResult.emails.map(email => ({
+            subject: email.subject,
+            body: email.body,
+            sendDelay: email.sendDelay,
+          }));
+
+          if (mappedEmails.length !== 3) {
+            throw new Error(`Expected 3 emails, got ${mappedEmails.length}`);
+          }
+
           // Create email sequence document
           const emailSequence: EmailSequence = {
             leadEmail: lead.email,
             leadName: lead.name,
             leadCity: lead.city,
-            emails: emailResult.emails.map(email => ({
-              subject: email.subject,
-              body: email.body,
-              sendDelay: email.sendDelay,
-            })),
+            emails: [mappedEmails[0], mappedEmails[1], mappedEmails[2]],
             generatedAt: new Date().toISOString(),
           };
 
