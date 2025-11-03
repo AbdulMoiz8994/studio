@@ -42,3 +42,36 @@ export type RecentActivity = {
   timestamp: string;
   leadName: string;
 };
+
+export type InsuranceLead = {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  city: string;
+  source: string;
+  sourceUrl: string;
+  keyword: string;
+  intentTag: string;
+  dateFound: string;
+  intentScore?: number;
+  intentLabel?: 'Hot' | 'Warm' | 'Cold';
+  scoreReason?: string;
+  emailSequenceStatus?: 'pending' | 'email1_sent' | 'email2_sent' | 'email3_sent';
+  lastEmailSent?: string;
+  status: 'New' | 'Contacted' | 'Engaged' | 'Converted' | 'Unqualified';
+};
+
+export type EmailContent = {
+  subject: string;
+  body: string;
+  sendDelay: number; // hours
+};
+
+export type EmailSequence = {
+  leadEmail: string;
+  leadName: string;
+  leadCity: string;
+  emails: [EmailContent, EmailContent, EmailContent];
+  generatedAt: string;
+};

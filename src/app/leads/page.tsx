@@ -14,8 +14,10 @@ import { collection, query, where } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ExternalLink, Target } from 'lucide-react';
 import { flLeads } from './import-script';
+import { Badge } from '@/components/ui/badge';
+import type { InsuranceLead } from '@/lib/types';
 
 export default function LeadsPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -78,6 +80,83 @@ export default function LeadsPage() {
 
   const isLoading = isUserLoading || isSalesLoading || isRecruitmentLoading;
 
+  // Auto-Harvested Leads Component
+  const AutoHarvestedLeads = () => {
+    const insuranceLeadsCollection = useMemoFirebase(() => {
+      if (!firestore) return null;
+      return collection(firestore, 'insuranceLeads');
+    }, [firestore]);
+
+    const { data: insuranceLeads, isLoading: isInsuranceLoading } = useCollection<InsuranceLead>(insuranceLeadsCollection);
+    const filteredInsuranceLeads = filterLeads(insuranceLeads);
+
+    if (isInsuranceLoading) {
+      return (
+        <div className="flex h-64 w-full items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        {filteredInsuranceLeads.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            No auto-harvested leads found. Use the "Harvest Leads" button on the dashboard to start collecting leads.
+          </div>
+        ) : (
+          <div className="grid gap-4">
+            {filteredInsuranceLeads.map((lead) => (
+              <div key={lead.id} className="border rounded-lg p-4 space-y-2">
+                <div className="flex items-start justify-between">
+                  <div className="space-y-1">
+                    <h3 className="font-medium">{lead.name}</h3>
+                    <p className="text-sm text-muted-foreground">{lead.email}</p>
+                    {lead.phone && <p className="text-sm text-muted-foreground">{lead.phone}</p>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {lead.intentLabel && (
+                      <Badge 
+                        variant={
+                          lead.intentLabel === 'Hot' ? 'destructive' :
+                          lead.intentLabel === 'Warm' ? 'default' : 'secondary'
+                        }
+                      >
+                        {lead.intentLabel} ({lead.intentScore || 0})
+                      </Badge>
+                    )}
+                    <a 
+                      href={lead.sourceUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-muted-foreground hover:text-primary"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    <Target className="h-3 w-3" />
+                    {lead.city}
+                  </span>
+                  <span>Source: {lead.source}</span>
+                  <span>Keyword: "{lead.keyword}"</span>
+                  <span>Found: {new Date(lead.dateFound).toLocaleDateString()}</span>
+                </div>
+                {lead.scoreReason && (
+                  <p className="text-xs text-muted-foreground bg-muted p-2 rounded">
+                    {lead.scoreReason}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   if (isLoading) {
       return (
         <div className="flex h-[calc(100vh-4rem)] w-full items-center justify-center">
@@ -113,11 +192,15 @@ export default function LeadsPage() {
           />
         </div>
         
-        <Tabs defaultValue="sales" className="flex-1">
-          <TabsList className="grid w-full grid-cols-2">
+        <Tabs defaultValue="harvested" className="flex-1">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="harvested">Auto-Harvested</TabsTrigger>
             <TabsTrigger value="sales">Sales Leads</TabsTrigger>
             <TabsTrigger value="recruitment">Recruitment Leads</TabsTrigger>
           </TabsList>
+          <TabsContent value="harvested" className="mt-4">
+            <AutoHarvestedLeads />
+          </TabsContent>
           <TabsContent value="sales" className="mt-4">
              <LeadList collectionRef={salesLeadsCollection} filteredLeads={filteredSalesLeads} />
           </TabsContent>

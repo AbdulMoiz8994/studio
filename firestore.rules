@@ -76,6 +76,34 @@ service cloud.firestore {
     }
 
     /**
+     * @description Defines a rule set for the /insuranceLeads/{leadId} collection.
+     * @path /insuranceLeads/{leadId}
+     * @allow (get, list): Any user can read insurance lead data.
+     * @allow (create): Only authenticated users can create insurance leads.
+     * @allow (update, delete): Only authenticated users can modify or delete insurance leads.
+     * @principle Public read, authenticated write for automation system.
+     */
+    match /insuranceLeads/{leadId} {
+      allow get, list: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn();
+    }
+
+    /**
+     * @description Defines a rule set for the /emailSequences/{sequenceId} collection.
+     * @path /emailSequences/{sequenceId}
+     * @allow (get, list): Any user can read email sequence data.
+     * @allow (create): Only authenticated users can create email sequences.
+     * @allow (update, delete): Only authenticated users can modify or delete email sequences.
+     * @principle Public read, authenticated write for automation system.
+     */
+    match /emailSequences/{sequenceId} {
+      allow get, list: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn();
+    }
+
+    /**
      * @description Defines a rule set for the /users/{userId}/leads/{leadId}/emails/{emailId} collection.
      * @path /users/{userId}/leads/{leadId}/emails/{emailId}
      * @allow (get, list): Only the owner can read the email data.

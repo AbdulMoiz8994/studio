@@ -5,9 +5,9 @@ import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RecentActivity } from '@/lib/types';
 import StatCards from '@/components/dashboard/stat-cards';
-import { getDailySummary } from './actions';
+import { getDailySummary, triggerLeadHarvest, scoreAllLeads } from './actions';
 import { useUser } from '@/firebase';
-import { Loader2, Bot, RefreshCw } from 'lucide-react';
+import { Loader2, Bot, RefreshCw, Zap, Target, Mail } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,8 @@ export default function DashboardPage() {
   const [recentActivities] = useState<RecentActivity[]>(initialRecentActivities);
   const [dailySummary, setDailySummary] = useState('');
   const [isSummaryLoading, setSummaryLoading] = useState(false);
+  const [isHarvesting, setIsHarvesting] = useState(false);
+  const [isScoring, setIsScoring] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -82,6 +84,44 @@ export default function DashboardPage() {
     }
   };
 
+  const handleLeadHarvest = async () => {
+    setIsHarvesting(true);
+    try {
+      const result = await triggerLeadHarvest();
+      toast({
+        title: "Lead Harvest Complete",
+        description: `Found ${result.leadsFound} leads, added ${result.leadsAdded} new leads.`,
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Harvest Failed",
+        description: error.message || "Could not harvest leads at this time.",
+      });
+    } finally {
+      setIsHarvesting(false);
+    }
+  };
+
+  const handleScoreLeads = async () => {
+    setIsScoring(true);
+    try {
+      const result = await scoreAllLeads();
+      toast({
+        title: "Lead Scoring Complete",
+        description: `Scored ${result.scoredCount} out of ${result.totalUnscored} unscored leads.`,
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Scoring Failed",
+        description: error.message || "Could not score leads at this time.",
+      });
+    } finally {
+      setIsScoring(false);
+    }
+  };
+
   useEffect(() => {
     if(user) {
       handleGenerateSummary();
@@ -104,24 +144,103 @@ export default function DashboardPage() {
           <p className="text-muted-foreground">Here's a look at what's happening with your leads today.</p>
       </div>
 
-      <Card className="sm:col-span-2 md:col-span-4">
-         <CardHeader className="pb-2 flex-row items-center justify-between">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Card className="sm:col-span-2 md:col-span-4">
+           <CardHeader className="pb-2 flex-row items-center justify-between">
+              <div className='flex items-center gap-2'>
+                <Bot className="h-5 w-5 text-primary" />
+                <CardTitle className="text-base font-semibold">
+                    AI Daily Summary
+                </CardTitle>
+              </div>
+              <Button variant="ghost" size="icon" onClick={handleGenerateSummary} disabled={isSummaryLoading}>
+                  <RefreshCw className={`h-4 w-4 ${isSummaryLoading ? 'animate-spin' : ''}`} />
+              </Button>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              {isSummaryLoading && !dailySummary ? "Generating your daily report..." : dailySummary || "Click the refresh button to generate your daily summary."}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
             <div className='flex items-center gap-2'>
-              <Bot className="h-5 w-5 text-primary" />
+              <Zap className="h-5 w-5 text-primary" />
               <CardTitle className="text-base font-semibold">
-                  AI Daily Summary
+                Lead Automation
               </CardTitle>
             </div>
-            <Button variant="ghost" size="icon" onClick={handleGenerateSummary} disabled={isSummaryLoading}>
-                <RefreshCw className={`h-4 w-4 ${isSummaryLoading ? 'animate-spin' : ''}`} />
+            <CardDescription>
+              Manual triggers for automation processes
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Button 
+              onClick={handleLeadHarvest} 
+              disabled={isHarvesting}
+              className="w-full"
+              size="sm"
+            >
+              {isHarvesting ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Zap className="h-4 w-4 mr-2" />
+              )}
+              Harvest Leads
             </Button>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            {isSummaryLoading && !dailySummary ? "Generating your daily report..." : dailySummary || "Click the refresh button to generate your daily summary."}
-          </p>
-        </CardContent>
-      </Card>
+            <Button 
+              onClick={handleScoreLeads} 
+              disabled={isScoring}
+              variant="outline"
+              className="w-full"
+              size="sm"
+            >
+              {isScoring ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Target className="h-4 w-4 mr-2" />
+              )}
+              Score Leads
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <div className='flex items-center gap-2'>
+              <Mail className="h-5 w-5 text-primary" />
+              <CardTitle className="text-base font-semibold">
+                Automation Status
+              </CardTitle>
+            </div>
+            <CardDescription>
+              Current automation metrics
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div className="text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Keywords Generated:</span>
+                <span className="font-medium">300+</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Leads Harvested:</span>
+                <span className="font-medium">{stats.leadsCollected}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Leads Scored:</span>
+                <span className="font-medium">{stats.hotLeads + stats.warmLeads + stats.coldLeads}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Emails Queued:</span>
+                <span className="font-medium">{stats.emailsSent}</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-2">
         <StatCards stats={stats} />
