@@ -46,30 +46,40 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateInsuranceKeywordsOutputSchema},
   prompt: `You are an expert keyword generator for life insurance lead generation in Central Florida.
 
-Generate 300+ unique location-based keywords targeting these Central Florida cities:
+Generate 300+ unique location-based keywords targeting INDIVIDUALS who are actively seeking life insurance (not businesses/agents selling insurance) in these Central Florida cities:
 - Kissimmee, Orlando, Davenport, Poinciana, Celebration, Haines City, Winter Haven, St. Cloud, Sanford, Clermont
 
-Create keyword variations for each city using these patterns:
+Create keyword variations for each city using these CONSUMER-INTENT patterns (people looking to buy, not businesses selling):
+- "looking for life insurance {city}"
+- "need life insurance quote {city}"
+- "want to buy life insurance {city}"
+- "best life insurance {city}"
+- "comparing life insurance {city}"
+- "life insurance reviews {city}"
+- "should I get life insurance {city}"
+- "is life insurance worth it {city}"
+- "what life insurance to buy {city}"
+- "life insurance recommendations {city}"
+- "life insurance experiences {city}"
+- "life insurance advice {city}"
+- "affordable life insurance {city}"
+- "cheap life insurance {city}"
 - "life insurance quote {city}"
-- "burial policy {city}"
-- "term coverage {city}"
-- "affordable life insurance near {city}"
-- "family protection plan {city}"
-- "life insurance agent {city}"
+- "life insurance rates {city}"
+- "life insurance cost {city}"
+- "how much does life insurance cost {city}"
+- "which life insurance is best {city}"
+- "life insurance options {city}"
+- "term life insurance {city}"
 - "whole life insurance {city}"
 - "final expense insurance {city}"
-- "life insurance rates {city}"
-- "life insurance company {city}"
-- "life insurance broker {city}"
-- "life insurance quotes {city}"
-- "cheap life insurance {city}"
-- "life insurance policy {city}"
-- "life insurance coverage {city}"
-- "life insurance cost {city}"
-- "life insurance premium {city}"
-- "life insurance benefits {city}"
-- "life insurance options {city}"
-- "life insurance plans {city}"
+- "burial policy {city}"
+- "family protection plan {city}"
+
+AVOID business-focused patterns like:
+- "life insurance agent {city}" (finds businesses)
+- "life insurance company {city}" (finds businesses)
+- "life insurance broker {city}" (finds businesses)
 
 Also include variations with:
 - "FL" instead of city name
@@ -77,8 +87,9 @@ Also include variations with:
 - "Central Florida"
 - "near me" variations
 - "local" variations
+- Forum/social media focused: "life insurance reddit {city}", "life insurance quora {city}"
 
-Ensure you generate AT LEAST 300 unique keywords. Prioritize high-intent keywords that indicate someone is actively looking for life insurance.
+Ensure you generate AT LEAST 300 unique keywords. Prioritize high-intent keywords that indicate someone is actively looking to PURCHASE life insurance (not sell it).
 
 Return the keywords as an array of strings, along with the total count and cities covered.`,
 });

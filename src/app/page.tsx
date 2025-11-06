@@ -86,6 +86,10 @@ export default function DashboardPage() {
     router.push('/test-harvest');
   };
 
+  const handleFirecrawlHarvest = () => {
+    router.push('/firecrawl-harvest');
+  };
+
   const handleScoreLeads = () => {
     // Do nothing for test deployment
   };
@@ -151,7 +155,16 @@ export default function DashboardPage() {
               size="sm"
             >
               <Zap className="h-4 w-4 mr-2" />
-              Harvest Leads
+              Harvest Leads (Standard)
+            </Button>
+            <Button 
+              onClick={handleFirecrawlHarvest} 
+              className="w-full"
+              size="sm"
+              variant="default"
+            >
+              <Zap className="h-4 w-4 mr-2" />
+              Firecrawl Harvest (Advanced)
             </Button>
             <Button 
               onClick={handleScoreLeads} 

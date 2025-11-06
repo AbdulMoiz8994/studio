@@ -79,13 +79,23 @@ service cloud.firestore {
      * @description Defines a rule set for the /insuranceLeads/{leadId} collection.
      * @path /insuranceLeads/{leadId}
      * @allow (get, list): Any user can read insurance lead data.
-     * @allow (create): Only authenticated users can create insurance leads.
+     * @allow (create): Authenticated users OR server-side automation can create insurance leads.
+     *                   Server-side writes validated by checking required fields exist.
      * @allow (update, delete): Only authenticated users can modify or delete insurance leads.
-     * @principle Public read, authenticated write for automation system.
+     * @principle Public read, authenticated write OR server-side automation write for automation system.
      */
     match /insuranceLeads/{leadId} {
       allow get, list: if true;
-      allow create: if isSignedIn();
+      // Allow creates from authenticated users OR server-side automation (no auth required if fields are valid)
+      // Server-side automation validation: check all required fields exist and have correct types
+      allow create: if isSignedIn() || 
+                      (request.resource.data.keys().hasAll(['id', 'name', 'email', 'city', 'source', 'sourceUrl', 'keyword', 'intentTag', 'dateFound', 'status']) 
+                       && request.resource.data.id == leadId
+                       && request.resource.data.email is string
+                       && request.resource.data.email.size() > 0
+                       && request.resource.data.email.contains('@')
+                       && request.resource.data.name is string
+                       && request.resource.data.city is string);
       allow update, delete: if isSignedIn();
     }
 
