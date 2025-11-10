@@ -14,7 +14,7 @@ import { collection, query, where } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ExternalLink, Target } from 'lucide-react';
+import { Loader2, Target } from 'lucide-react';
 import { flLeads } from './import-script';
 import { Badge } from '@/components/ui/badge';
 import type { InsuranceLead } from '@/lib/types';
@@ -146,14 +146,15 @@ export default function LeadsPage() {
                           {originalLead.intentLabel} ({originalLead.intentScore || 0})
                         </Badge>
                       )}
-                      <a 
+                      {/* Disabled: Open Links Button */}
+                      {/* <a 
                         href={originalLead.sourceUrl} 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="text-muted-foreground hover:text-primary"
                       >
                         <ExternalLink className="h-4 w-4" />
-                      </a>
+                      </a> */}
                     </div>
                   </div>
                   <div className="flex items-center gap-4 text-sm text-muted-foreground">

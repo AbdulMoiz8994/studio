@@ -214,7 +214,7 @@ export default function LeadList({ collectionRef, filteredLeads }: LeadListProps
                     {lead.npnNumber && <p><span className="font-semibold text-foreground">NPN Number:</span> {lead.npnNumber}</p>}
                     {lead.dispositioning && <p><span className="font-semibold text-foreground">Dispositioning:</span> {lead.dispositioning}</p>}
                     {lead.context && <p><span className="font-semibold text-foreground">Context:</span> {lead.context}</p>}
-                    {lead.sourceUrl && lead.sourceUrl.startsWith('http') && <p><span className="font-semibold text-foreground">Source:</span> <a href={lead.sourceUrl} target="_blank" rel="noopener noreferrer" className='underline'>{lead.sourceUrl}</a></p>}
+                    {lead.sourceUrl && lead.sourceUrl.startsWith('http') && <p><span className="font-semibold text-foreground">Source:</span> <span className='text-muted-foreground'>{lead.sourceUrl}</span></p>}
                   </div>
                 </div>
             </SheetContent>
