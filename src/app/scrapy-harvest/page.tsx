@@ -7,7 +7,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Globe, Zap, CheckCircle, XCircle, AlertCircle, FileText, Mail, Phone, MapPin, Clock, DollarSign } from 'lucide-react';
+import { Loader2, Globe, Zap, CheckCircle, XCircle, AlertCircle, FileText, Mail, Phone, MapPin, Clock, DollarSign, Sparkles, Settings, Target } from 'lucide-react';
+import { CityAutocomplete } from '@/components/ui/city-autocomplete';
+import { generateSearchTerms } from '@/lib/keyword-generator';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface TestScrapeResult {
   success: boolean;
@@ -63,6 +68,19 @@ interface HarvestResult {
   }>;
   scrapedUrls?: ScrapedUrlInfo[];
   searchResults?: SearchResult[];
+  scoringResults?: {
+    totalUnscored?: number;
+    scoredCount?: number;
+    savedWithScoreCount?: number;
+    errors?: string[];
+    error?: string;
+  } | null;
+  emailResults?: {
+    totalScored?: number;
+    emailsGenerated?: number;
+    errors?: string[];
+    error?: string;
+  } | null;
 }
 
 export default function ScrapyHarvestPage() {
@@ -91,6 +109,15 @@ affordable life insurance Lakeland`);
   const [isHarvesting, setIsHarvesting] = useState(false);
   const [harvestResult, setHarvestResult] = useState<HarvestResult | null>(null);
   const [harvestError, setHarvestError] = useState<string | null>(null);
+  const [useBatchProcessing, setUseBatchProcessing] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
+
+  // Keyword generation state
+  const [keywordMode, setKeywordMode] = useState<'generate' | 'manual'>('manual');
+  const [locationMode, setLocationMode] = useState<'location-focused' | 'auto'>('auto');
+  const [selectedCity, setSelectedCity] = useState<string>('');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState<string | null>(null);
 
   const handleTestScrape = async () => {
     setIsTestingUrl(true);
@@ -118,10 +145,39 @@ affordable life insurance Lakeland`);
     }
   };
 
+  const handleGenerateKeywords = async () => {
+    setIsGenerating(true);
+    setGenerationError(null);
+
+    if (locationMode === 'location-focused' && !selectedCity) {
+      setGenerationError('Please select a city for location-focused mode');
+      setIsGenerating(false);
+      return;
+    }
+
+    try {
+      const result = await generateSearchTerms({
+        mode: locationMode,
+        targetCity: locationMode === 'location-focused' ? selectedCity : undefined,
+        termCount: 200,
+        refreshCache: false,
+      });
+
+      // Fill the keywords textarea with generated keywords
+      setKeywords(result.keywords.join('\n'));
+      setKeywordMode('manual'); // Switch to manual mode to show the generated keywords
+    } catch (error: any) {
+      setGenerationError(error.message || 'Failed to generate keywords');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const handleHarvest = async () => {
     setIsHarvesting(true);
     setHarvestError(null);
     setHarvestResult(null);
+    setBatchProgress(null);
 
     const keywordArray = keywords
       .split('\n')
@@ -135,27 +191,106 @@ affordable life insurance Lakeland`);
     }
 
     try {
-      const response = await fetch('/api/scrapy-harvest/harvest-v3', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          keywords: keywordArray,
-          maxResultsPerKeyword: maxUrlsPerKeyword,
-          maxKeywords,
-        }),
-      });
+      if (useBatchProcessing) {
+        // Process in batches of 10
+        const batchSize = 10;
+        const batches: string[][] = [];
+        for (let i = 0; i < keywordArray.length; i += batchSize) {
+          batches.push(keywordArray.slice(i, i + batchSize));
+        }
 
-      const data = await response.json();
-      
-      if (response.ok) {
-        setHarvestResult(data);
+        const aggregatedResult: HarvestResult = {
+          success: true,
+          leadsFound: 0,
+          leadsAdded: 0,
+          duplicatesSkipped: 0,
+          errors: [],
+          totalUrlsScraped: 0,
+          urlsFailed: 0,
+          executionTime: 0,
+          extractedLeads: [],
+          scrapedUrls: [],
+          searchResults: [],
+        };
+
+        for (let i = 0; i < batches.length; i++) {
+          const batch = batches[i];
+          setBatchProgress({ current: i + 1, total: batches.length });
+
+          try {
+            const response = await fetch('/api/scrapy-harvest/harvest-v3', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                keywords: batch,
+                maxResultsPerKeyword: maxUrlsPerKeyword,
+                maxKeywords: batch.length,
+              }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+              // Aggregate results
+              aggregatedResult.leadsFound += data.leadsFound || 0;
+              aggregatedResult.leadsAdded += data.leadsAdded || 0;
+              aggregatedResult.duplicatesSkipped += data.duplicatesSkipped || 0;
+              aggregatedResult.totalUrlsScraped += data.totalUrlsScraped || 0;
+              aggregatedResult.urlsFailed += data.urlsFailed || 0;
+              aggregatedResult.executionTime += data.executionTime || 0;
+              aggregatedResult.errors.push(...(data.errors || []));
+              if (data.extractedLeads) {
+                aggregatedResult.extractedLeads!.push(...data.extractedLeads);
+              }
+              if (data.scrapedUrls) {
+                aggregatedResult.scrapedUrls!.push(...data.scrapedUrls);
+              }
+              if (data.searchResults) {
+                aggregatedResult.searchResults!.push(...data.searchResults);
+              }
+              // Aggregate scoring results (use last batch's results)
+              if (data.scoringResults) {
+                aggregatedResult.scoringResults = data.scoringResults;
+              }
+              // Aggregate email results (use last batch's results)
+              if (data.emailResults) {
+                aggregatedResult.emailResults = data.emailResults;
+              }
+            } else {
+              aggregatedResult.errors.push(`Batch ${i + 1} failed: ${data.error || 'Unknown error'}`);
+            }
+          } catch (error: any) {
+            aggregatedResult.errors.push(`Batch ${i + 1} error: ${error.message || 'Unknown error'}`);
+          }
+        }
+
+        setHarvestResult(aggregatedResult);
+        setBatchProgress(null);
       } else {
-        setHarvestError(data.error || 'Harvest failed');
+        // Single harvest (original behavior)
+        const response = await fetch('/api/scrapy-harvest/harvest-v3', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            keywords: keywordArray,
+            maxResultsPerKeyword: maxUrlsPerKeyword,
+            maxKeywords,
+          }),
+        });
+
+        const data = await response.json();
+        
+        if (response.ok) {
+          setHarvestResult(data);
+        } else {
+          setHarvestError(data.error || 'Harvest failed');
+        }
       }
     } catch (error: any) {
       setHarvestError(error.message || 'Failed to harvest leads');
     } finally {
       setIsHarvesting(false);
+      setBatchProgress(null);
     }
   };
 
@@ -358,6 +493,109 @@ affordable life insurance Lakeland`);
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Keyword Generation Section */}
+              <Card className="border-2">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Sparkles className="w-5 h-5" />
+                    Keyword Generation
+                  </CardTitle>
+                  <CardDescription>
+                    Generate 200 search terms using AI or enter keywords manually
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <RadioGroup
+                    value={keywordMode}
+                    onValueChange={(value) => setKeywordMode(value as 'generate' | 'manual')}
+                    className="flex gap-6"
+                  >
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="generate" id="generate" />
+                      <Label htmlFor="generate" className="cursor-pointer">
+                        Generate Terms (AI)
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="manual" id="manual" />
+                      <Label htmlFor="manual" className="cursor-pointer">
+                        Manual Input
+                      </Label>
+                    </div>
+                  </RadioGroup>
+
+                  {keywordMode === 'generate' && (
+                    <div className="space-y-4 pt-2 border-t">
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Location Mode</Label>
+                        <RadioGroup
+                          value={locationMode}
+                          onValueChange={(value) => setLocationMode(value as 'location-focused' | 'auto')}
+                          className="flex gap-6"
+                        >
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="location-focused" id="location-focused" />
+                            <Label htmlFor="location-focused" className="cursor-pointer">
+                              Location Focused
+                            </Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="auto" id="auto" />
+                            <Label htmlFor="auto" className="cursor-pointer">
+                              Auto (Multiple Cities)
+                            </Label>
+                          </div>
+                        </RadioGroup>
+                      </div>
+
+                      {locationMode === 'location-focused' && (
+                        <div className="space-y-2">
+                          <Label htmlFor="city-select" className="text-sm font-medium">
+                            Select City
+                          </Label>
+                          <CityAutocomplete
+                            value={selectedCity}
+                            onValueChange={setSelectedCity}
+                            placeholder="Select or type a city (e.g., Orlando, FL)"
+                            disabled={isGenerating}
+                          />
+                        </div>
+                      )}
+
+                      {locationMode === 'auto' && (
+                        <div className="text-sm text-muted-foreground bg-muted p-3 rounded-md">
+                          Auto mode will generate terms across multiple major US cities automatically.
+                        </div>
+                      )}
+
+                      <Button
+                        onClick={handleGenerateKeywords}
+                        disabled={isGenerating || (locationMode === 'location-focused' && !selectedCity)}
+                        className="w-full"
+                      >
+                        {isGenerating ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Generating 200 Keywords...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-4 h-4 mr-2" />
+                            Generate 200 Keywords
+                          </>
+                        )}
+                      </Button>
+
+                      {generationError && (
+                        <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950 p-3 rounded-md">
+                          {generationError}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
               <div className="space-y-2">
                 <label className="text-sm font-medium">Keywords (one per line)</label>
                 <Textarea
@@ -366,6 +604,7 @@ affordable life insurance Lakeland`);
                   placeholder="Enter keywords, one per line&#10;e.g.:&#10;need life insurance quote Kissimmee&#10;looking for life insurance Orlando"
                   rows={8}
                   className="font-mono text-sm"
+                  disabled={isHarvesting}
                 />
                 <p className="text-xs text-muted-foreground">
                   {keywords.split('\n').filter(k => k.trim()).length} keyword(s) ready
@@ -397,6 +636,35 @@ affordable life insurance Lakeland`);
                 </div>
               </div>
 
+              <div className="flex items-center space-x-2 p-4 border rounded-md bg-muted/50">
+                <Checkbox
+                  id="batch-processing"
+                  checked={useBatchProcessing}
+                  onCheckedChange={(checked) => setUseBatchProcessing(checked === true)}
+                  disabled={isHarvesting}
+                />
+                <Label
+                  htmlFor="batch-processing"
+                  className="text-sm font-medium cursor-pointer flex-1"
+                >
+                  Process in batches (10 keywords at a time)
+                  <span className="text-xs text-muted-foreground block font-normal mt-1">
+                    Recommended for large keyword lists to avoid timeouts
+                  </span>
+                </Label>
+              </div>
+
+              {batchProgress && (
+                <div className="p-4 border rounded-md bg-blue-50 dark:bg-blue-950">
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span className="text-sm font-medium">
+                      Processing batch {batchProgress.current} of {batchProgress.total}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <Button
                 onClick={handleHarvest}
                 disabled={isHarvesting}
@@ -406,7 +674,9 @@ affordable life insurance Lakeland`);
                 {isHarvesting ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Harvesting Leads...
+                    {batchProgress 
+                      ? `Harvesting Leads... (Batch ${batchProgress.current}/${batchProgress.total})`
+                      : 'Harvesting Leads...'}
                   </>
                 ) : (
                   <>
@@ -616,6 +886,98 @@ affordable life insurance Lakeland`);
                             </Card>
                           ))}
                         </div>
+                      </div>
+                    )}
+
+                    {/* Scoring Results */}
+                    {harvestResult.scoringResults && (
+                      <div className="border-t pt-4 mt-4">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Target className="w-5 h-5 text-blue-500" />
+                          <p className="text-sm font-semibold">Lead Scoring Results</p>
+                        </div>
+                        {harvestResult.scoringResults.error ? (
+                          <div className="bg-red-50 dark:bg-red-950 p-3 rounded-md">
+                            <p className="text-xs text-red-600 dark:text-red-400">
+                              {harvestResult.scoringResults.error}
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                            <div className="space-y-1">
+                              <p className="text-sm font-medium text-muted-foreground">Leads Scored</p>
+                              <p className="text-xl font-semibold text-blue-600">
+                                {harvestResult.scoringResults.scoredCount || 0}
+                              </p>
+                            </div>
+                            {harvestResult.scoringResults.savedWithScoreCount !== undefined && (
+                              <div className="space-y-1">
+                                <p className="text-sm font-medium text-muted-foreground">Saved with Score</p>
+                                <p className="text-xl font-semibold text-green-600">
+                                  {harvestResult.scoringResults.savedWithScoreCount || 0}
+                                </p>
+                              </div>
+                            )}
+                            <div className="space-y-1">
+                              <p className="text-sm font-medium text-muted-foreground">Total Unscored</p>
+                              <p className="text-xl font-semibold">
+                                {harvestResult.scoringResults.totalUnscored || 0}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                        {harvestResult.scoringResults.errors && harvestResult.scoringResults.errors.length > 0 && (
+                          <div className="mt-2">
+                            <p className="text-xs text-muted-foreground mb-1">Scoring Errors:</p>
+                            <div className="space-y-1 max-h-20 overflow-y-auto">
+                              {harvestResult.scoringResults.errors.map((error, idx) => (
+                                <p key={idx} className="text-xs text-red-600 dark:text-red-400">{error}</p>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Email Generation Results */}
+                    {harvestResult.emailResults && (
+                      <div className="border-t pt-4 mt-4">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Mail className="w-5 h-5 text-purple-500" />
+                          <p className="text-sm font-semibold">Email Generation Results</p>
+                        </div>
+                        {harvestResult.emailResults.error ? (
+                          <div className="bg-red-50 dark:bg-red-950 p-3 rounded-md">
+                            <p className="text-xs text-red-600 dark:text-red-400">
+                              {harvestResult.emailResults.error}
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-1">
+                              <p className="text-sm font-medium text-muted-foreground">Emails Generated</p>
+                              <p className="text-xl font-semibold text-purple-600">
+                                {harvestResult.emailResults.emailsGenerated || 0}
+                              </p>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-sm font-medium text-muted-foreground">Total Scored</p>
+                              <p className="text-xl font-semibold">
+                                {harvestResult.emailResults.totalScored || 0}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                        {harvestResult.emailResults.errors && harvestResult.emailResults.errors.length > 0 && (
+                          <div className="mt-2">
+                            <p className="text-xs text-muted-foreground mb-1">Email Generation Errors:</p>
+                            <div className="space-y-1 max-h-20 overflow-y-auto">
+                              {harvestResult.emailResults.errors.map((error, idx) => (
+                                <p key={idx} className="text-xs text-red-600 dark:text-red-400">{error}</p>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
 

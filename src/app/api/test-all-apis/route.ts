@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
 
     // Test Gemini API
     try {
-      const keywordResult = await generateInsuranceKeywords({ refreshCache: false });
+      const keywordResult = await generateInsuranceKeywords({ refreshCache: false, termCount: 200 });
       results.geminiAPI = {
         status: 'working',
         message: 'Gemini API is enabled and working',

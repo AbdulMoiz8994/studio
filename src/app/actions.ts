@@ -47,6 +47,34 @@ export async function generateAdCopyAction(input: GenerateAdCopyInput) {
 }
 
 // Automation Actions
+export async function generateSearchTermsAction(options: {
+  mode?: 'location-focused' | 'auto';
+  targetCity?: string;
+  termCount?: number;
+  refreshCache?: boolean;
+}) {
+  try {
+    const result = await GeminiRateLimiter.executeWithRateLimit(() =>
+      generateInsuranceKeywords({
+        mode: options.mode,
+        targetCity: options.targetCity,
+        termCount: options.termCount || 200,
+        refreshCache: options.refreshCache || false,
+      })
+    );
+
+    return {
+      keywords: result.keywords,
+      totalGenerated: result.totalGenerated,
+      cities: result.cities,
+      categories: result.categories,
+    };
+  } catch (error: any) {
+    console.error('Keyword generation error:', error);
+    throw new Error(`Failed to generate keywords: ${error.message || 'Unknown error'}`);
+  }
+}
+
 export async function triggerLeadHarvest() {
   try {
     const googleApiKey = process.env.GOOGLE_API_KEY;
@@ -58,7 +86,7 @@ export async function triggerLeadHarvest() {
 
     // Generate keywords
     const keywordResult = await GeminiRateLimiter.executeWithRateLimit(
-      () => generateInsuranceKeywords({ refreshCache: false })
+      () => generateInsuranceKeywords({ refreshCache: false, termCount: 300 })
     );
 
     // Harvest leads (smart prioritization will use top 20 high-intent keywords)

@@ -7,26 +7,29 @@ import type { RecentActivity } from '@/lib/types';
 import StatCards from '@/components/dashboard/stat-cards';
 import { getDailySummary } from './actions';
 import { useUser } from '@/firebase';
-import { Loader2, Bot, RefreshCw, Zap, Target, Mail } from 'lucide-react';
+import { Loader2, Bot, RefreshCw, Zap, Target, Mail, Users } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import RecentActivityFeed from '@/components/dashboard/recent-activity-feed';
 import type { WriteDailySummaryInput } from '@/ai/flows/write-daily-summary';
 
-const initialRecentActivities: RecentActivity[] = [
-  { id: '1', type: 'New Lead', description: 'from Website', leadName: 'Jennifer Aniston', timestamp: '2 minutes ago' },
-  { id: '2', type: 'Status Update', description: 'to Engaged', leadName: 'Rihanna Fenty', timestamp: '1 hour ago' },
-  { id: '3', type: 'Email Sent', description: 'AI Cold Outreach', leadName: 'Elon Musk', timestamp: '3 hours ago' },
-  { id: '4', type: 'Scored Lead', description: 'as Warm', leadName: 'David Beckham', timestamp: '1 day ago' },
-]
-
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [recentActivities] = useState<RecentActivity[]>(initialRecentActivities);
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
   const [dailySummary, setDailySummary] = useState('');
   const [isSummaryLoading, setSummaryLoading] = useState(false);
+  const [isLoadingStats, setIsLoadingStats] = useState(true);
+  const [leadsStats, setLeadsStats] = useState({
+    totalLeads: 0,
+    hotLeads: 0,
+    warmLeads: 0,
+    coldLeads: 0,
+    unscoredLeads: 0,
+    emailsQueued: 0,
+    recentLeads: 0,
+  });
   const { toast } = useToast();
 
   useEffect(() => {
@@ -35,14 +38,51 @@ export default function DashboardPage() {
     }
   }, [user, isUserLoading, router]);
 
+  // Fetch leads statistics and recent activity
+  useEffect(() => {
+    if (!user) return;
+
+    const fetchLeadsData = async () => {
+      setIsLoadingStats(true);
+      try {
+        // Fetch stats
+        const statsResponse = await fetch('/api/leads/stats');
+        if (statsResponse.ok) {
+          const statsData = await statsResponse.json();
+          if (statsData.success) {
+            setLeadsStats(statsData.stats);
+          }
+        }
+
+        // Fetch recent activity
+        const activityResponse = await fetch('/api/leads/recent-activity');
+        if (activityResponse.ok) {
+          const activityData = await activityResponse.json();
+          if (activityData.success) {
+            setRecentActivities(activityData.activities);
+          }
+        }
+      } catch (error: any) {
+        console.error('Failed to fetch leads data:', error);
+      } finally {
+        setIsLoadingStats(false);
+      }
+    };
+
+    fetchLeadsData();
+    // Refresh every 30 seconds
+    const interval = setInterval(fetchLeadsData, 30000);
+    return () => clearInterval(interval);
+  }, [user]);
+
   const stats: WriteDailySummaryInput & { adsRunning: number, adConversionRate: number } = useMemo(() => {
-    // This should be replaced with live data from Firestore in a real app
+    // Use real data from database, with fallbacks
     return {
-      leadsCollected: 25,
-      emailsSent: 50,
-      hotLeads: 5,
-      warmLeads: 10,
-      coldLeads: 10,
+      leadsCollected: leadsStats.totalLeads,
+      emailsSent: leadsStats.emailsQueued,
+      hotLeads: leadsStats.hotLeads,
+      warmLeads: leadsStats.warmLeads,
+      coldLeads: leadsStats.coldLeads,
       smsLeads: 2,
       smsOpenRate: 85,
       smsResponseRate: 25,
@@ -57,7 +97,7 @@ export default function DashboardPage() {
       adsRunning: 5,
       adConversionRate: 2.5,
     };
-  }, []);
+  }, [leadsStats]);
   
   const handleGenerateSummary = async () => {
     setSummaryLoading(true);
@@ -86,12 +126,54 @@ export default function DashboardPage() {
     router.push('/test-harvest');
   };
 
-  const handleFirecrawlHarvest = () => {
-    router.push('/firecrawl-harvest');
+  const handleScrapyHarvest = () => {
+    router.push('/scrapy-harvest');
   };
 
-  const handleScoreLeads = () => {
-    // Do nothing for test deployment
+  const handleScoreLeads = async () => {
+    setSummaryLoading(true);
+    try {
+      const response = await fetch('/api/lead-automation/score', {
+        method: 'POST',
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        toast({
+          title: 'Leads Scored Successfully',
+          description: result.message || `Scored ${result.scoredCount} leads`,
+        });
+        
+        // Refresh stats after scoring
+        const statsResponse = await fetch('/api/leads/stats');
+        if (statsResponse.ok) {
+          const statsData = await statsResponse.json();
+          if (statsData.success) {
+            setLeadsStats(statsData.stats);
+          }
+        }
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Scoring Failed',
+          description: result.error || 'Failed to score leads',
+        });
+      }
+    } catch (error: any) {
+      console.error('Failed to score leads:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Scoring Failed',
+        description: error.message || 'An error occurred while scoring leads',
+      });
+    } finally {
+      setSummaryLoading(false);
+    }
+  };
+
+  const handleViewLeads = () => {
+    router.push('/leads');
   };
 
   useEffect(() => {
@@ -139,6 +221,65 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="pb-2">
             <div className='flex items-center gap-2'>
+              <Users className="h-5 w-5 text-primary" />
+              <CardTitle className="text-base font-semibold">
+                Leads Overview
+              </CardTitle>
+            </div>
+            <CardDescription>
+              Your lead collection summary
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {isLoadingStats ? (
+              <div className="flex items-center justify-center py-4">
+                <Loader2 className="h-4 w-4 animate-spin" />
+              </div>
+            ) : (
+              <>
+                <div className="text-sm space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Total Leads:</span>
+                    <span className="font-medium">{leadsStats.totalLeads}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Hot Leads:</span>
+                    <span className="font-medium text-red-600">{leadsStats.hotLeads}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Warm Leads:</span>
+                    <span className="font-medium text-orange-600">{leadsStats.warmLeads}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Cold Leads:</span>
+                    <span className="font-medium text-blue-600">{leadsStats.coldLeads}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Unscored:</span>
+                    <span className="font-medium">{leadsStats.unscoredLeads}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Recent (24h):</span>
+                    <span className="font-medium">{leadsStats.recentLeads}</span>
+                  </div>
+                </div>
+                <Button 
+                  onClick={handleViewLeads} 
+                  className="w-full mt-4"
+                  size="sm"
+                  variant="default"
+                >
+                  <Users className="h-4 w-4 mr-2" />
+                  View All Leads
+                </Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <div className='flex items-center gap-2'>
               <Zap className="h-5 w-5 text-primary" />
               <CardTitle className="text-base font-semibold">
                 Lead Automation
@@ -153,28 +294,39 @@ export default function DashboardPage() {
               onClick={handleLeadHarvest} 
               className="w-full"
               size="sm"
+              disabled={true}
+              variant="secondary"
             >
               <Zap className="h-4 w-4 mr-2" />
-              Harvest Leads (Standard)
+              Harvest Leads (Google Search) - Disabled
             </Button>
             <Button 
-              onClick={handleFirecrawlHarvest} 
+              onClick={handleScrapyHarvest} 
               className="w-full"
               size="sm"
               variant="default"
             >
               <Zap className="h-4 w-4 mr-2" />
-              Firecrawl Harvest (Advanced)
+              Scrapy Harvest
             </Button>
             <Button 
               onClick={handleScoreLeads} 
-              disabled
+              disabled={isSummaryLoading}
               variant="outline"
               className="w-full"
               size="sm"
             >
-              <Target className="h-4 w-4 mr-2" />
-              Score Leads
+              {isSummaryLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Scoring Leads...
+                </>
+              ) : (
+                <>
+                  <Target className="h-4 w-4 mr-2" />
+                  Score Leads (Top 50)
+                </>
+              )}
             </Button>
           </CardContent>
         </Card>
@@ -184,7 +336,7 @@ export default function DashboardPage() {
             <div className='flex items-center gap-2'>
               <Mail className="h-5 w-5 text-primary" />
               <CardTitle className="text-base font-semibold">
-                Automation Status
+                Automation Summary
               </CardTitle>
             </div>
             <CardDescription>
@@ -192,24 +344,30 @@ export default function DashboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
-            <div className="text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Keywords Generated:</span>
-                <span className="font-medium">300+</span>
+            {isLoadingStats ? (
+              <div className="flex items-center justify-center py-4">
+                <Loader2 className="h-4 w-4 animate-spin" />
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Leads Harvested:</span>
-                <span className="font-medium">{stats.leadsCollected}</span>
+            ) : (
+              <div className="text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Keywords Generated:</span>
+                  <span className="font-medium">300+</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Leads Harvested:</span>
+                  <span className="font-medium">{leadsStats.totalLeads}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Leads Scored:</span>
+                  <span className="font-medium">{leadsStats.hotLeads + leadsStats.warmLeads + leadsStats.coldLeads}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Emails Queued:</span>
+                  <span className="font-medium">{leadsStats.emailsQueued}</span>
+                </div>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Leads Scored:</span>
-                <span className="font-medium">{stats.hotLeads + stats.warmLeads + stats.coldLeads}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Emails Queued:</span>
-                <span className="font-medium">{stats.emailsSent}</span>
-              </div>
-            </div>
+            )}
           </CardContent>
         </Card>
       </div>

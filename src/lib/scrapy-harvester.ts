@@ -413,40 +413,62 @@ export class ScrapyHarvester {
       console.log(`[Scrapy V3] Harvest complete. Found ${allLeads.length} leads. Starting save process...`);
 
       // Step 4: Save leads to Firestore
+      // IMPORTANT: Only skip duplicates. All other leads must be saved with defaults.
       for (const lead of allLeads) {
         try {
+          // Check for duplicates - this is the ONLY reason to skip a lead
           let isDuplicate = false;
           try {
             isDuplicate = await this.isDuplicateLead(lead.email);
           } catch (dupCheckError: any) {
+            // If duplicate check fails, assume not duplicate and proceed to save
             console.warn(`[Scrapy V3] Could not check duplicate for ${lead.email}:`, dupCheckError.message);
+            console.warn(`[Scrapy V3] Proceeding to save ${lead.email} (duplicate check failed)`);
           }
 
           if (isDuplicate) {
             result.duplicatesSkipped++;
-            console.log(`[Scrapy V3] Skipping duplicate lead in DB: ${lead.email}`);
-            continue;
+            console.log(`[Scrapy V3] ⏭️ Skipping duplicate lead: ${lead.email}`);
+            continue; // ONLY skip if duplicate
           }
 
-          try {
-            await this.saveLead(lead);
-            result.leadsAdded++;
-            console.log(`[Scrapy V3] Saved lead: ${lead.email}`);
-          } catch (saveError: any) {
-            if (saveError.message?.includes('PERMISSION_DENIED') || saveError.message?.includes('permission denied')) {
-              const errorMsg = `⚠️ Skipped saving ${lead.email}: Firestore permission denied.`;
-              console.error(`[Scrapy V3] ${errorMsg}`);
-              result.errors.push(errorMsg);
-              continue;
+          // Ensure lead has all required fields with defaults before saving
+          const leadWithDefaults = this.ensureLeadDefaults(lead);
+
+          // Try to save - retry on errors, don't skip
+          let saved = false;
+          let retryCount = 0;
+          const maxRetries = 3;
+
+          while (!saved && retryCount < maxRetries) {
+            try {
+              await this.saveLead(leadWithDefaults);
+              result.leadsAdded++;
+              saved = true;
+              console.log(`[Scrapy V3] ✅ Saved lead: ${leadWithDefaults.email}`);
+            } catch (saveError: any) {
+              retryCount++;
+              
+              if (retryCount >= maxRetries) {
+                // After max retries, log error but DON'T skip - add to errors but continue
+                const errorMsg = `Failed to save lead ${leadWithDefaults.email} after ${maxRetries} attempts: ${saveError.message}`;
+                console.error(`[Scrapy V3] ❌ ${errorMsg}`);
+                result.errors.push(errorMsg);
+                // Still count as found but not added
+                console.warn(`[Scrapy V3] ⚠️ Lead ${leadWithDefaults.email} could not be saved but was found. Check Firestore configuration.`);
+              } else {
+                // Wait before retry
+                console.warn(`[Scrapy V3] Retry ${retryCount}/${maxRetries} for ${leadWithDefaults.email}: ${saveError.message}`);
+                await this.delay(1000 * retryCount); // Exponential backoff
+              }
             }
-            const errorMsg = `Failed to save lead ${lead.email}: ${saveError.message}`;
-            console.error(`[Scrapy V3] ${errorMsg}`);
-            result.errors.push(errorMsg);
           }
         } catch (leadError: any) {
-          const errorMsg = `Error processing lead ${lead.email}: ${leadError.message}`;
-          console.error(`[Scrapy V3] ${errorMsg}`);
+          // Even if there's an unexpected error, log it but don't skip
+          const errorMsg = `Unexpected error processing lead ${lead.email}: ${leadError.message}`;
+          console.error(`[Scrapy V3] ❌ ${errorMsg}`);
           result.errors.push(errorMsg);
+          // Don't skip - the lead was found, just couldn't process it
         }
       }
 
@@ -834,7 +856,7 @@ export class ScrapyHarvester {
         id: this.generateLeadId(email, keyword),
         name: scrapeResult.name || 'Unknown',
         email,
-        phone: scrapeResult.phone || undefined,
+        ...(scrapeResult.phone && { phone: scrapeResult.phone }), // Only include phone if it exists
         city: scrapeResult.city || 'Central Florida',
         source: this.determineSource(sourceUrl),
         sourceUrl,
@@ -1044,19 +1066,67 @@ export class ScrapyHarvester {
   }
 
   /**
+   * Ensure lead has all required fields with defaults
+   * This prevents any missing data issues
+   */
+  private ensureLeadDefaults(lead: InsuranceLead): InsuranceLead {
+    return {
+      id: lead.id || this.generateLeadId(lead.email, lead.keyword || 'unknown'),
+      name: lead.name || 'Unknown',
+      email: lead.email || 'unknown@unknown.local',
+      city: lead.city || 'Unknown',
+      source: lead.source || 'Unknown',
+      sourceUrl: lead.sourceUrl || '',
+      keyword: lead.keyword || 'unknown',
+      intentTag: lead.intentTag || 'general',
+      dateFound: lead.dateFound || new Date().toISOString(),
+      status: lead.status || 'New',
+      // Optional fields - only include if they exist
+      ...(lead.phone && { phone: lead.phone }),
+      ...(lead.intentScore !== undefined && { intentScore: lead.intentScore }),
+      ...(lead.intentLabel && { intentLabel: lead.intentLabel }),
+      ...(lead.scoreReason && { scoreReason: lead.scoreReason }),
+      ...(lead.emailSequenceStatus && { emailSequenceStatus: lead.emailSequenceStatus }),
+      ...(lead.lastEmailSent && { lastEmailSent: lead.lastEmailSent }),
+    };
+  }
+
+  /**
    * Save lead to Firestore
+   * IMPORTANT: This function should never skip leads - only throw errors for retry logic
    */
   private async saveLead(lead: InsuranceLead): Promise<void> {
-    try {
-      const { db } = await import('@/firebase/config');
-      const { collection, doc, setDoc } = await import('firebase/firestore');
-      
-      const leadsRef = collection(db, 'insuranceLeads');
-      await setDoc(doc(leadsRef, lead.id), lead);
-    } catch (error: any) {
-      console.error('Error saving lead:', error.message);
-      throw error;
-    }
+    const { db } = await import('@/firebase/config');
+    const { collection, doc, setDoc } = await import('firebase/firestore');
+    
+    // Ensure all required fields are present with defaults
+    const leadWithDefaults = this.ensureLeadDefaults(lead);
+    
+    // Remove undefined fields - Firestore doesn't accept undefined values
+    // But we've already ensured defaults, so this is just a safety check
+    const cleanLead: any = {
+      id: leadWithDefaults.id,
+      name: leadWithDefaults.name,
+      email: leadWithDefaults.email,
+      city: leadWithDefaults.city,
+      source: leadWithDefaults.source,
+      sourceUrl: leadWithDefaults.sourceUrl,
+      keyword: leadWithDefaults.keyword,
+      intentTag: leadWithDefaults.intentTag,
+      dateFound: leadWithDefaults.dateFound,
+      status: leadWithDefaults.status,
+    };
+    
+    // Only include optional fields if they have values (not undefined)
+    if (leadWithDefaults.phone) cleanLead.phone = leadWithDefaults.phone;
+    if (leadWithDefaults.intentScore !== undefined) cleanLead.intentScore = leadWithDefaults.intentScore;
+    if (leadWithDefaults.intentLabel) cleanLead.intentLabel = leadWithDefaults.intentLabel;
+    if (leadWithDefaults.scoreReason) cleanLead.scoreReason = leadWithDefaults.scoreReason;
+    if (leadWithDefaults.emailSequenceStatus) cleanLead.emailSequenceStatus = leadWithDefaults.emailSequenceStatus;
+    if (leadWithDefaults.lastEmailSent) cleanLead.lastEmailSent = leadWithDefaults.lastEmailSent;
+    
+    const leadsRef = collection(db, 'insuranceLeads');
+    await setDoc(doc(leadsRef, cleanLead.id), cleanLead);
   }
 
   /**

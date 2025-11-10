@@ -44,7 +44,7 @@ async function handleHarvest() {
 
     // Generate keywords using AI
     const keywordResult = await GeminiRateLimiter.executeWithRateLimit(
-      () => generateInsuranceKeywords({ refreshCache: false })
+      () => generateInsuranceKeywords({ refreshCache: false, termCount: 300 })
     );
 
     // Limit to 100 keywords due to free tier constraints
