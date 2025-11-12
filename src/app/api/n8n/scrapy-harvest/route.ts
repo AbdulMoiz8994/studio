@@ -261,11 +261,15 @@ export async function POST(request: NextRequest) {
                   leadId: lead.id,
                   intentScore: lead.intentScore,
                   intentLabel: lead.intentLabel,
+                  email1Sent: false,
+                  email2Sent: false,
+                  email3Sent: false,
+                  sent: false,
                 });
 
                 const leadDocRef = doc(db, 'insuranceLeads', lead.id);
                 await updateDoc(leadDocRef, {
-                  emailSequenceStatus: 'email1_sent',
+                  emailSequenceStatus: 'pending',
                 });
 
                 emailsGenerated++;

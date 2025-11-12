@@ -241,6 +241,10 @@ export async function POST(request: NextRequest) {
                     leadId: lead.id,
                     intentScore: lead.intentScore,
                     intentLabel: lead.intentLabel,
+                    email1Sent: false,
+                    email2Sent: false,
+                    email3Sent: false,
+                    sent: false,
                   });
                 } catch (saveError: any) {
                   console.warn(`[Scrapy V3 API] Generated email for ${lead.email} but couldn't save sequence: ${saveError.message}`);
@@ -250,7 +254,7 @@ export async function POST(request: NextRequest) {
                 try {
                   const leadDocRef = doc(db, 'insuranceLeads', lead.id);
                   await updateDoc(leadDocRef, {
-                    emailSequenceStatus: 'email1_sent',
+                    emailSequenceStatus: 'pending',
                   });
                 } catch (updateError: any) {
                   // Lead might not exist in DB, that's okay

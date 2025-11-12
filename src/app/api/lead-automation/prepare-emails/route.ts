@@ -84,6 +84,10 @@ export async function POST(request: NextRequest) {
             leadId: lead.id,
             intentScore: lead.intentScore,
             intentLabel: lead.intentLabel,
+            email1Sent: false,
+            email2Sent: false,
+            email3Sent: false,
+            sent: false,
           });
 
           emailsGenerated++;
